@@ -21,6 +21,7 @@ from .db import (
     ticket_events,
     tickets,
 )
+from .dashboard import build_dashboard
 from .seed import seed_if_empty, utcnow
 
 SORT_COLUMNS = {
@@ -233,6 +234,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                     actor="Support team", created_at=now))
             row = conn.execute(base.where(tickets.c.id == tid)).mappings().one()
         return row_out(row)
+
+    @app.get("/api/dashboard")
+    def dashboard(db: Db):
+        with db.connect() as conn:
+            return build_dashboard(conn, utcnow())
 
     return app
 

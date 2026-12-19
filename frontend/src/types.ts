@@ -38,3 +38,26 @@ export interface NewTicketInput {
   assignee_id: number | null;
   message: string;
 }
+
+export interface DashboardData {
+  generated_at: string;
+  totals: {
+    tickets: number;
+    open: number;
+    median_first_reply_hours: number | null;
+    median_solve_hours: number | null;
+    breached_tickets: number;
+    satisfaction: number | null;
+    ratings: number;
+  };
+  weekly: { week: string; created: number; solved: number; satisfaction: number | null; ratings: number }[];
+  by_priority: {
+    priority: string;
+    median_first_reply_hours: number | null;
+    median_solve_hours: number | null;
+    target_first_reply_hours: number;
+    target_solve_hours: number;
+    breached_first_reply: number;
+    breached_solve: number;
+  }[];
+}

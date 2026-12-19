@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { createTicket, getMeta, getTickets } from "../api";
 import { PriorityBadge, StatusBadge } from "../components/Badge";
@@ -38,32 +38,36 @@ export function TicketListPage() {
   const dir = params.get("dir") === "asc" ? "asc" : "desc";
   const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
 
+  // The URL is the source of truth for filters. `update` can run later than the render that
+  // created it (the search debounce below), so it reads the newest params from a ref instead of
+  // a closed-over snapshot; otherwise a late update would write back a stale copy of the URL.
+  const latest = useRef(params);
+  latest.current = params;
+
   function update(changes: Record<string, string | null>, keepPage = false) {
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        for (const [k, v] of Object.entries(changes)) {
-          if (v) next.set(k, v);
-          else next.delete(k);
-        }
-        if (!keepPage) next.delete("page");
-        return next;
-      },
-      { replace: true },
-    );
+    const next = new URLSearchParams(latest.current);
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
+    if (!keepPage) next.delete("page");
+    latest.current = next;
+    setParams(next, { replace: true });
   }
 
   useEffect(() => {
     getMeta().then(setMeta).catch((e: Error) => setError(e.message));
   }, []);
 
-  // Typing in the search box updates the list after a short pause.
+  // Typing in the search box updates the list after a short pause. The timer is also reset when
+  // `q` changes, so clearing the filters cancels a pending search update instead of letting it
+  // fire later and undo whatever the user chose in the meantime.
   useEffect(() => {
-    if (search === q) return;
+    if (search.trim() === q) return;
     const t = setTimeout(() => update({ q: search.trim() || null }), 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [search, q]);
 
   const query = params.toString();
   useEffect(() => {
@@ -88,12 +92,17 @@ export function TicketListPage() {
     else update({ sort: key, dir: key === "created_at" || key === "id" || key === "priority" || key === "rating" ? "desc" : "asc" });
   }
 
+  function clearAll() {
+    setSearch("");
+    latest.current = new URLSearchParams();
+    setParams(latest.current, { replace: true });
+  }
+
   async function add(input: NewTicketInput) {
     const t = await createTicket(input);
     setAdding(false);
     setNotice(`Ticket #${t.id} added.`);
-    setSearch("");
-    setParams(new URLSearchParams(), { replace: true });
+    clearAll();
   }
 
   const hasFilters = FILTERS.some((f) => params.get(f)) || q;
@@ -168,13 +177,7 @@ export function TicketListPage() {
           <option value="due_soon">Close to a target</option>
         </select>
         {hasFilters && (
-          <button
-            className="btn ghost"
-            onClick={() => {
-              setSearch("");
-              setParams(new URLSearchParams(), { replace: true });
-            }}
-          >
+          <button className="btn ghost" onClick={clearAll}>
             Clear filters
           </button>
         )}

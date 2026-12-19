@@ -147,3 +147,19 @@ it("shows an empty state when nothing matches", async () => {
   renderPage("/tickets?q=zzz");
   expect(await screen.findByText("No tickets match these filters.")).toBeInTheDocument();
 });
+
+it("keeps a sort chosen right after Clear filters (no late search update undoes it)", async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByText("Subject 1002");
+  await user.type(screen.getByLabelText("Search tickets"), "wifi");
+  await waitFor(() => expect(calls.at(-1)).toContain("q=wifi"));
+  await user.click(screen.getByRole("button", { name: "Clear filters" }));
+  await user.click(screen.getByRole("button", { name: /Subject/ }));
+  await waitFor(() => expect(calls.at(-1)).toContain("sort=subject&dir=asc"));
+  // wait longer than the search debounce, then check nothing reset the URL
+  await new Promise((r) => setTimeout(r, 400));
+  expect(calls.at(-1)).toContain("sort=subject&dir=asc");
+  expect(screen.getByRole("columnheader", { name: /Subject/ })).toHaveAttribute("aria-sort", "ascending");
+  expect(screen.getByLabelText("Search tickets")).toHaveValue("");
+});

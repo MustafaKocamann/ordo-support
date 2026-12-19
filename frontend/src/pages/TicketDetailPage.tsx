@@ -130,14 +130,17 @@ export function TicketDetailPage() {
           </section>
           <section className="panel side-section" aria-label="SLA">
             <h2>SLA</h2>
-            <dl>
-              <dt>First reply</dt>
-              <dd><SlaBadge clock={ticket.sla.first_reply} label="First reply" /></dd>
-              <dd className="muted">Due {formatDateTime(ticket.sla.first_reply.due_at)}</dd>
-              <dt>Solve</dt>
-              <dd><SlaBadge clock={ticket.sla.solve} label="Solve" /></dd>
-              <dd className="muted">Due {formatDateTime(ticket.sla.solve.due_at)}</dd>
-            </dl>
+            <div className="sla-list">
+              {([["First reply", ticket.sla.first_reply], ["Solve", ticket.sla.solve]] as const).map(([label, clock]) => (
+                <div className="sla-row" key={label}>
+                  <div className="sla-row-head">
+                    <span className="sla-label">{label}</span>
+                    <SlaBadge clock={clock} label={label} />
+                  </div>
+                  <div className="sla-due muted">Due {formatDateTime(clock.due_at)}</div>
+                </div>
+              ))}
+            </div>
           </section>
           <section className="panel side-section" aria-label="Dates">
             <h2>Dates</h2>

@@ -63,15 +63,16 @@ input, select, textarea { font: inherit; color: var(--midnight); background: var
 .table-panel { padding: 8px 8px 12px; overflow-x: auto; }
 table.tickets { width: 100%; border-collapse: collapse; }
 .tickets th { text-align: left; padding: 6px 4px; }
-.sort { font: inherit; font-weight: 600; font-size: 13px; color: var(--muted); background: none; border: 0; padding: 6px 8px; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; border-radius: 8px; white-space: nowrap; }
+.sort { font: inherit; font-weight: 600; font-size: 13px; color: var(--muted); background: none; border: 0; padding: 6px 4px; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; border-radius: 8px; white-space: nowrap; }
 .sort:hover { background: var(--tint); color: var(--midnight); }
 .arrow { font-size: 9px; width: 10px; color: var(--midnight); }
-.tickets td { padding: 12px; vertical-align: middle; }
+.tickets td { padding: 10px 6px; vertical-align: middle; font-size: 14px; }
 .tickets tbody tr { cursor: pointer; border-radius: 10px; }
 .tickets tbody tr:nth-child(even) { background: #f7fafb; }
 .tickets tbody tr:hover { background: #e3f6f0; }
-.tickets td.subject { font-weight: 500; min-width: 240px; }
-.tickets td:nth-child(7), .tickets td:last-child { white-space: nowrap; color: var(--muted); }
+.tickets td.subject { font-weight: 500; min-width: 130px; }
+.tickets td.sla-cell { white-space: nowrap; }
+.tickets td:nth-child(8) { color: var(--muted); }
 
 .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .status-new { background: var(--cerulean); color: #fff; }
@@ -83,9 +84,15 @@ table.tickets { width: 100%; border-collapse: collapse; }
 .priority-normal { background: #d6ecf4; color: #0b5670; }
 .priority-low { background: var(--tint); color: var(--muted); }
 
-.tickets th:nth-last-child(-n+2) { padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tickets th:nth-last-child(-n+2) { padding: 6px 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .tickets td.sla-cell { color: inherit; }
 .sla { font-family: var(--mono); font-size: 12px; font-weight: 500; }
+.sla-list { display: flex; flex-direction: column; gap: 14px; }
+.sla-row { display: flex; flex-direction: column; gap: 6px; }
+.sla-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.sla-label { color: var(--muted); }
+.sla-due { font-size: 13px; }
+.sla-row .badge { max-width: 100%; white-space: normal; text-align: right; }
 .sla-on-track { background: var(--tint); color: var(--midnight); }
 .sla-due-soon { background: var(--marigold); color: var(--midnight); }
 .sla-breached { background: var(--raspberry); color: #fff; }
@@ -175,3 +182,7 @@ table.tickets { width: 100%; border-collapse: collapse; }
 .csat-link { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .csat-quote { margin: 0; font-family: "Instrument Serif", Georgia, serif; font-size: 20px; }
 .csat-card .error { color: #8f1d3a; margin: 0; }
+
+/* Ticket list: keep the table inside its panel at 1440 px */
+.tickets td .badge.status-waiting-on-customer { white-space: normal; border-radius: 14px; line-height: 1.25; text-align: center; max-width: 96px; }
+.tickets td .badge.sla { padding: 3px 8px; font-size: 11.5px; }

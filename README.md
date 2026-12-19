@@ -29,4 +29,4 @@ Other commands:
 
 - `npm run seed` resets the database to the sample data, after asking.
 - `npm test` runs the type checks, the frontend and backend unit tests and the end-to-end tests. The end-to-end tests start the app themselves on ports 5190 and 8790 with a database of their own.
-- `npm run check:quick` runs the same without the end-to-end tests. It is what CI runs.
+- `npm run check:quick` runs the same without the end-to-end tests. CI runs it on every push, and runs the end-to-end tests too on pull requests into `main`.

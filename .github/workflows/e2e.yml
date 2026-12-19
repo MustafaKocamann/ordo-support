@@ -1,0 +1,38 @@
+name: E2E
+
+# The browser tests run on pull requests into main, as a check before merge.
+# The quick checks stay in ci.yml and run on every push.
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: npm ci
+      - run: uv sync --locked
+      # playwright.config.ts uses channel "chrome", so install Google Chrome itself.
+      # --force replaces the Chrome the runner image may already have.
+      - run: npx playwright install --with-deps --force chrome
+      - run: npx playwright test --trace off
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore

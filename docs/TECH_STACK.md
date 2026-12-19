@@ -16,7 +16,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 
 Testing will cover unit tests for the frontend with Vitest, unit tests for the backend with pytest, and end-to-end tests in `e2e/` with Playwright Test and the installed Google Chrome. The tests start the app themselves and use databases of their own.
 
-On every push to any branch, GitHub Actions runs `npm run check:quick` from `.github/workflows/ci.yml`, on Node 26 with uv installed. CI leaves out the end-to-end tests.
+On every push to any branch, GitHub Actions runs `npm run check:quick` from `.github/workflows/ci.yml`, on Node 26 with uv installed. On pull requests into `main`, a separate workflow, `.github/workflows/e2e.yml`, installs Google Chrome and runs the end-to-end tests.
 
 ## Ports
 

@@ -2,6 +2,7 @@ import { NavLink, Navigate, Route, Routes, useMatch } from "react-router-dom";
 import { ComingSoon } from "./pages/ComingSoon";
 import { ArticlePage } from "./pages/ArticlePage";
 import { KnowledgeBasePage } from "./pages/KnowledgeBasePage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { SatisfactionPage } from "./pages/SatisfactionPage";
 import { TicketDetailPage } from "./pages/TicketDetailPage";
 import { TicketListPage } from "./pages/TicketListPage";
@@ -56,7 +57,7 @@ export default function App() {
           <Route path="/tickets/:id" element={<TicketDetailPage />} />
           <Route path="/knowledge-base" element={<KnowledgeBasePage />} />
           <Route path="/knowledge-base/:id" element={<ArticlePage />} />
-          <Route path="/dashboard" element={<ComingSoon title="Dashboard" />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="*" element={<ComingSoon title="Page not found" />} />
         </Routes>
       </main>

@@ -3,6 +3,7 @@ import type {
   ArticleInput,
   ArticleList,
   ArticleSummary,
+  DashboardData,
   MessageKind,
   Meta,
   NewTicketInput,
@@ -41,6 +42,8 @@ export const createTicket = (input: NewTicketInput) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
+
+export const getDashboard = () => request<DashboardData>("/api/dashboard");
 
 const json = (method: string, body?: unknown): RequestInit => ({
   method,

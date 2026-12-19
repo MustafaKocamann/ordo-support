@@ -23,6 +23,7 @@ from .db import (
     tickets,
 )
 from .articles import router as articles_router
+from .dashboard import build_dashboard
 from .seed import seed_if_empty, utcnow
 
 SORT_COLUMNS = {
@@ -286,6 +287,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         return row_out(row)
 
     app.include_router(articles_router)
+    @app.get("/api/dashboard")
+    def dashboard(db: Db):
+        with db.connect() as conn:
+            return build_dashboard(conn, utcnow())
+
     def load_ticket(conn, ticket_id: int) -> dict:
         row = conn.execute(base.where(tickets.c.id == ticket_id)).mappings().first()
         if not row:

@@ -7,7 +7,6 @@ Ordo Support is a ticket system for the support team of the business that uses O
 - `docs/intent.md`: what to build, feature by feature, with the sample customers
 - `docs/TECH_STACK.md`: how to build it, with the commands and the ports
 - `.claude/skills/brand/SKILL.md`: Accountable's fonts, colors and tone
-- `course/`: the steps for the person following the course, not needed for building
 
 Read the intent and the tech stack before you start, then build only the feature you were asked for. Read the brand file before you build any screen and follow it, so Support matches the rest of the Accountable suite.
 

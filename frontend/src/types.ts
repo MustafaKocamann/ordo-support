@@ -83,3 +83,36 @@ export interface ArticleInput {
   category: string;
   body: string;
 }
+
+export type MessageKind = "customer" | "reply" | "note";
+
+export interface TimelineMessage {
+  type: "message";
+  id: number;
+  kind: MessageKind;
+  author: string;
+  body: string;
+  created_at: string;
+}
+
+export interface TimelineEvent {
+  type: "event";
+  id: number;
+  field: "status" | "priority" | "assignee";
+  old_value: string | null;
+  new_value: string | null;
+  actor: string;
+  created_at: string;
+}
+
+export type TimelineItem = TimelineMessage | TimelineEvent;
+
+export interface TicketDetail extends Ticket {
+  timeline: TimelineItem[];
+}
+
+export interface TicketChanges {
+  status?: Status;
+  priority?: Priority;
+  assignee_id?: number | null;
+}

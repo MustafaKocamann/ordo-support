@@ -38,3 +38,22 @@ test("an article shows the tickets linked to it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Linked tickets" })).toBeVisible();
   await expect(page.locator(".linked-tickets li").first()).toBeVisible();
 });
+
+test("link an article from a ticket and see the ticket on the article", async ({ page }) => {
+  await page.goto("/tickets/1001");
+  const panel = page.getByRole("region", { name: "Knowledge base articles" });
+  await panel.getByRole("button", { name: "Link an article" }).click();
+  await panel.getByLabel("Search articles").fill("zzzznothing");
+  await expect(panel.getByText("No articles match.")).toBeVisible();
+  await panel.getByLabel("Search articles").fill("");
+  const first = panel.locator(".picker-list li").first();
+  const title = (await first.locator("a").innerText()).trim();
+  await first.getByRole("button", { name: /^Link / }).click();
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(panel.getByRole("link", { name: title })).toBeVisible();
+
+  await page.reload();
+  await panel.getByRole("link", { name: title }).click();
+  await expect(page.getByRole("heading", { name: "Linked tickets" })).toBeVisible();
+  await expect(page.locator(".linked-tickets li", { hasText: "#1001" })).toBeVisible();
+});

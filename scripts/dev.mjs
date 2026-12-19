@@ -17,7 +17,7 @@ const children = [
   }),
 ];
 
-console.log(`\nAccountable Support is starting.\nOpen http://localhost:${frontendPort}\n(Press Ctrl+C to stop.)\n`);
+console.log(`\nOrdo Support is starting.\nOpen http://localhost:${frontendPort}\n(Press Ctrl+C to stop.)\n`);
 
 let stopping = false;
 function stop(code = 0) {

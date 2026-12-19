@@ -1,12 +1,12 @@
-# Intent: Accountable Support
+# Intent: Ordo Support
 
 ## Problem
 
-The business behind Accountable builds and supports software and IT systems for small and mid-sized companies: booking systems, online ordering, patient portals, networks and support plans. Its customers report problems by email and phone, and the support team keeps track in a shared inbox and a spreadsheet. Nobody can see which tickets are waiting, which are late, what a customer was told last, or whether customers are happy with the answers.
+The business behind Ordo builds and supports software and IT systems for small and mid-sized companies: booking systems, online ordering, patient portals, networks and support plans. Its customers report problems by email and phone, and the support team keeps track in a shared inbox and a spreadsheet. Nobody can see which tickets are waiting, which are late, what a customer was told last, or whether customers are happy with the answers.
 
 ## Proposed outcome
 
-Accountable Support is a ticket system for that support team, a companion app to Accountable in the same suite. It should feel sharp, modern and professional, in the same spirit as Accountable, and be a pleasure to use every day.
+Ordo Support is a ticket system for that support team, a companion app to Ordo in the same suite. It should feel sharp, modern and professional, in the same spirit as Ordo, and be a pleasure to use every day.
 
 This first version runs on one computer with no sign-in. The support team is four people with made-up names, and every ticket is assigned to one of them or to nobody yet. A reply or note is written as the ticket's assignee.
 
@@ -27,7 +27,7 @@ A ticket has a number, a subject, the customer who raised it (a contact at one o
 
 Support comes with realistic sample data, so every screen looks alive the first time it starts: about 150 tickets from the past three months raised by the customers below, at every status and priority, with conversations, notes, status changes, some tickets close to a target and some breached, about 15 knowledge base articles linked to some of the tickets, and ratings on most of the solved tickets. The dates are relative to today, so a fresh copy always looks current.
 
-The customers are the organizations and main contacts from Accountable's sample data (Accountable's other contacts can be invented to match):
+The customers are the organizations and main contacts from Ordo's sample data (Ordo's other contacts can be invented to match):
 
 | Organization | Industry | Main contact | Job title |
 |---|---|---|---|
@@ -61,7 +61,7 @@ All names are made up, and email addresses use the reserved `.example` domain.
 ## Affected users and systems
 
 - The support team of four, using Support on one computer while they try it out.
-- No other systems are involved yet. Support has its own database and doesn't read Accountable's.
+- No other systems are involved yet. Support has its own database and doesn't read Ordo's.
 
 ## Constraints
 

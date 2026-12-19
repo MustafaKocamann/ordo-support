@@ -1,7 +1,7 @@
 [project]
-name = "accountable-support"
+name = "ordo-support"
 version = "0.1.0"
-description = "Ticket system for the Accountable support team"
+description = "Ticket system for the Ordo support team"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

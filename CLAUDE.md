@@ -1,15 +1,14 @@
 # Ordo Support
 
-Ordo Support is a ticket system for the support team of the business that uses Ordo, its CRM. Customers raise tickets, and the team answers them. It is a companion app in the Accountable suite with its own repo and its own database.
+Ordo Support is a ticket system for the support team of the business that uses Ordo, its CRM. Customers raise tickets, and the team answers them. It is a companion app in the Ordo suite with its own repo and its own database.
 
 ## Where to find things
 
 - `docs/intent.md`: what to build, feature by feature, with the sample customers
 - `docs/TECH_STACK.md`: how to build it, with the commands and the ports
-- `.claude/skills/brand/SKILL.md`: Accountable's fonts, colors and tone
-- `course/`: the steps for the person following the course, not needed for building
+- `.claude/skills/brand/SKILL.md`: Ordo's fonts, colors and tone
 
-Read the intent and the tech stack before you start, then build only the feature you were asked for. Read the brand file before you build any screen and follow it, so Support matches the rest of the Accountable suite.
+Read the intent and the tech stack before you start, then build only the feature you were asked for. Read the brand file before you build any screen and follow it, so Support matches the rest of the Ordo suite.
 
 ## How to work
 

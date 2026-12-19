@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { addMessage, changeTicket, getMeta, getTicket } from "../api";
 import { LinkedArticles } from "../components/LinkedArticles";
 import { PriorityBadge, StatusBadge } from "../components/Badge";
+import { SlaBadge } from "../components/SlaBadge";
 import { SatisfactionPanel } from "../components/SatisfactionPanel";
 import { Timeline } from "../components/Timeline";
 import { formatDateTime } from "../format";
@@ -126,6 +127,17 @@ export function TicketDetailPage() {
                 {(meta?.agents ?? (ticket.assignee ? [ticket.assignee] : [])).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </label>
+          </section>
+          <section className="panel side-section" aria-label="SLA">
+            <h2>SLA</h2>
+            <dl>
+              <dt>First reply</dt>
+              <dd><SlaBadge clock={ticket.sla.first_reply} label="First reply" /></dd>
+              <dd className="muted">Due {formatDateTime(ticket.sla.first_reply.due_at)}</dd>
+              <dt>Solve</dt>
+              <dd><SlaBadge clock={ticket.sla.solve} label="Solve" /></dd>
+              <dd className="muted">Due {formatDateTime(ticket.sla.solve.due_at)}</dd>
+            </dl>
           </section>
           <section className="panel side-section" aria-label="Dates">
             <h2>Dates</h2>

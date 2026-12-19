@@ -83,6 +83,16 @@ table.tickets { width: 100%; border-collapse: collapse; }
 .priority-normal { background: #d6ecf4; color: #0b5670; }
 .priority-low { background: var(--tint); color: var(--muted); }
 
+.tickets th:nth-last-child(-n+2) { padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tickets td.sla-cell { color: inherit; }
+.sla { font-family: var(--mono); font-size: 12px; font-weight: 500; }
+.sla-on-track { background: var(--tint); color: var(--midnight); }
+.sla-due-soon { background: var(--marigold); color: var(--midnight); }
+.sla-breached { background: var(--raspberry); color: #fff; }
+.sla-met { background: #c9f6e9; color: #05604a; }
+.sla-missed { background: #fde6ec; color: #8f1d3a; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 .pager { display: flex; gap: 16px; align-items: center; justify-content: center; }
 
 .backdrop { position: fixed; inset: 0; background: rgba(7, 59, 76, 0.45); display: grid; place-items: center; padding: 24px; z-index: 10; }

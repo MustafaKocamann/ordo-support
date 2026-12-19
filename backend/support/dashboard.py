@@ -9,17 +9,13 @@ from sqlalchemy import select
 from sqlalchemy.engine import Connection
 
 from .db import PRIORITIES, ratings, tickets
+from .sla import SLA_TARGETS
 
 WEEKS = 13  # about three months
 
 H = timedelta(hours=1)
-# Same targets as the intent: (first reply, solve). Kept here so the dashboard stands alone.
-DASHBOARD_SLA = {
-    "Urgent": (1 * H, 4 * H),
-    "High": (4 * H, 24 * H),
-    "Normal": (8 * H, 72 * H),
-    "Low": (24 * H, 168 * H),
-}
+# The SLA targets in sla.py, as timedeltas: (first reply, solve).
+DASHBOARD_SLA = {p: tuple(timedelta(seconds=s) for s in t) for p, t in SLA_TARGETS.items()}
 
 
 def week_start(dt: datetime) -> datetime:

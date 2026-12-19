@@ -81,3 +81,16 @@ test("a solved ticket can be rated on its satisfaction page", async ({ page, req
   await page.goto("/tickets?status=Solved&sort=rating&dir=desc");
   await expect(page.getByRole("columnheader", { name: /Rating/ })).toBeVisible();
 });
+
+test("the list shows time left on each target and filters to breached tickets", async ({ page }) => {
+  await page.goto("/tickets");
+  const rows = page.locator("table.tickets tbody tr");
+  await expect(rows.first().locator("td.sla-cell")).toHaveCount(2);
+  await page.getByLabel("SLA").selectOption("Breached");
+  await expect(page).toHaveURL(/sla=breached/);
+  await expect(page.getByText("150 tickets")).toHaveCount(0);
+  await expect(rows.first()).toBeVisible();
+  // every row has at least one target that is overdue or was missed
+  const flagged = rows.filter({ has: page.locator(".sla-breached, .sla-missed") });
+  await expect(flagged).toHaveCount(await rows.count());
+});

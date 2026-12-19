@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { createTicket, getMeta, getTickets } from "../api";
 import { PriorityBadge, StatusBadge } from "../components/Badge";
+import { SlaBadge } from "../components/SlaBadge";
 import { NewTicketDialog } from "../components/NewTicketDialog";
 import { formatDate, timeAgo } from "../format";
 import type { Meta, NewTicketInput, SortKey, TicketPage } from "../types";
@@ -20,7 +21,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "rating", label: "Rating" },
 ];
 
-const FILTERS = ["status", "priority", "organization_id", "assignee"] as const;
+const FILTERS = ["status", "priority", "organization_id", "assignee", "sla"] as const;
 
 export function TicketListPage() {
   const [params, setParams] = useSearchParams();
@@ -161,6 +162,11 @@ export function TicketListPage() {
             </option>
           ))}
         </select>
+        <select aria-label="SLA" value={params.get("sla") ?? ""} onChange={(e) => update({ sla: e.target.value || null })}>
+          <option value="">All SLA states</option>
+          <option value="breached">Breached</option>
+          <option value="due_soon">Close to a target</option>
+        </select>
         {hasFilters && (
           <button
             className="btn ghost"
@@ -194,6 +200,8 @@ export function TicketListPage() {
                   </button>
                 </th>
               ))}
+              <th>First reply</th>
+              <th>Solve</th>
             </tr>
           </thead>
           <tbody>
@@ -213,6 +221,12 @@ export function TicketListPage() {
                 <td title={formatDate(t.created_at)}>{timeAgo(t.created_at)}</td>
                 <td title={t.rating?.comment ?? undefined}>
                   {t.rating ? <span className="mono">{t.rating.score} / 5</span> : <span className="muted">–</span>}
+                </td>
+                <td className="sla-cell">
+                  <SlaBadge clock={t.sla.first_reply} label="First reply" />
+                </td>
+                <td className="sla-cell">
+                  <SlaBadge clock={t.sla.solve} label="Solve" />
                 </td>
               </tr>
             ))}

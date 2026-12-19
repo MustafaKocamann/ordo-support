@@ -1,6 +1,24 @@
 export type Status = "New" | "Open" | "Waiting on customer" | "Solved";
 export type Priority = "Low" | "Normal" | "High" | "Urgent";
 
+export type SlaState = "on_track" | "due_soon" | "breached" | "met" | "missed";
+
+export interface SlaClock {
+  target_seconds: number;
+  due_at: string;
+  stopped_at: string | null;
+  /** Seconds until the target; negative once past it. Frozen when the clock has stopped. */
+  seconds_left: number;
+  state: SlaState;
+}
+
+export interface Sla {
+  first_reply: SlaClock;
+  solve: SlaClock;
+  breached: boolean;
+  due_soon: boolean;
+}
+
 export interface Rating {
   score: number;
   comment: string | null;
@@ -29,6 +47,7 @@ export interface Ticket {
   created_at: string;
   first_answered_at: string | null;
   solved_at: string | null;
+  sla: Sla;
   rating: Rating | null;
 }
 

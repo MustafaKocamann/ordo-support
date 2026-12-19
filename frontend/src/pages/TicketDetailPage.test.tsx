@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, vi } from "vitest";
@@ -23,6 +23,11 @@ beforeEach(() => {
     customer: { id: 7, name: "Priya Nair" }, organization: { id: 4, name: "Northlight Dental" },
     assignee: { id: 1, name: "Jordan Ellis" },
     created_at: "2026-12-01T09:00:00Z", first_answered_at: null, solved_at: null, rating: null,
+    sla: {
+      first_reply: { target_seconds: 14400, due_at: "2026-12-01T13:00:00Z", stopped_at: null, seconds_left: -3600, state: "breached" },
+      solve: { target_seconds: 86400, due_at: "2026-12-02T09:00:00Z", stopped_at: null, seconds_left: 7200, state: "on_track" },
+      breached: true, due_soon: false,
+    },
     timeline: [
       { type: "message", id: 1, kind: "customer", author: "Priya Nair", body: "The Wi-Fi drops.", created_at: "2026-12-01T09:00:00Z" },
       { type: "message", id: 2, kind: "note", author: "Jordan Ellis", body: "Check the router.", created_at: "2026-12-01T09:10:00Z" },
@@ -62,6 +67,13 @@ it("shows the conversation oldest first, with notes and changes", async () => {
   expect(items[1]).toHaveClass("kind-note");
   expect(items[2]).toHaveTextContent("Jordan Ellis changed the status from New to Open");
   expect(screen.getAllByText("Not yet")).toHaveLength(2);
+});
+
+it("shows the time left on both SLA targets", async () => {
+  renderPage();
+  const sla = await screen.findByRole("region", { name: "SLA" });
+  expect(within(sla).getByText("Overdue by 1 h")).toHaveClass("sla-breached");
+  expect(within(sla).getByText("2 h left")).toHaveClass("sla-on-track");
 });
 
 it("sends a reply and clears the box", async () => {

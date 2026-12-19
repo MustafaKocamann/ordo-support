@@ -40,3 +40,11 @@ test("open a ticket, reply, add a note, change status and assignee; it all survi
   await expect(convo).toContainText("We are looking into it");
   await expect(convo.locator(".kind-note")).toContainText("Team only");
 });
+
+test("the ticket page shows the SLA targets", async ({ page }) => {
+  await page.goto("/tickets?sla=breached");
+  await page.locator("table.tickets tbody tr").first().click();
+  const sla = page.getByRole("region", { name: "SLA" });
+  await expect(sla).toBeVisible();
+  await expect(sla.locator(".sla-breached, .sla-missed")).not.toHaveCount(0);
+});

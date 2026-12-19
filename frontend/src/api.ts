@@ -1,0 +1,30 @@
+import type { Meta, NewTicketInput, Ticket, TicketPage } from "./types";
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      const body = await res.json();
+      if (typeof body.detail === "string") detail = body.detail;
+      else if (Array.isArray(body.detail) && body.detail[0]?.msg) detail = body.detail[0].msg;
+    } catch {
+      /* keep the generic message */
+    }
+    throw new Error(detail);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const getMeta = () => request<Meta>("/api/meta");
+
+export function getTickets(params: URLSearchParams) {
+  return request<TicketPage>(`/api/tickets?${params.toString()}`);
+}
+
+export const createTicket = (input: NewTicketInput) =>
+  request<Ticket>("/api/tickets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });

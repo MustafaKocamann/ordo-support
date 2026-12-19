@@ -6,4 +6,23 @@ Make your own copy with **Use this template** rather than a fork. The steps are 
 
 ## Running the app
 
-Nothing to run yet. The agents fill this in as they build the app.
+You need [Node.js](https://nodejs.org) 24 or later and [uv](https://docs.astral.sh/uv/) installed. Google Chrome is needed for the end-to-end tests only.
+
+```
+npm run dev
+```
+
+The first run fetches the frontend and backend packages, then starts both and prints the address. Open <http://localhost:5180> (the API is on port 8780). The database is a SQLite file at `data/support.db`, created and filled with the sample data on first start. Press Ctrl+C to stop.
+
+What it does so far:
+
+- A sidebar with Tickets, Knowledge base and Dashboard. The last two are placeholders.
+- The ticket list is the landing page. It shows about 150 sample tickets, 25 to a page, with a search box over subject, customer, organization and ticket number, filters for status, priority, organization and assignee, and columns you can sort. The filters are kept in the address, so a refresh keeps them.
+- New ticket adds a ticket on behalf of a customer. It is saved to the database and is still there after a refresh or a restart.
+- Clicking a ticket opens a placeholder page for now.
+
+Other commands:
+
+- `npm run seed` resets the database to the sample data, after asking.
+- `npm test` runs the type checks, the frontend and backend unit tests and the end-to-end tests. The end-to-end tests start the app themselves on ports 5190 and 8790 with a database of their own.
+- `npm run check:quick` runs the same without the end-to-end tests. It is what CI runs.

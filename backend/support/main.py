@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import String, and_, asc, cast, desc, func, insert, or_, select
+from sqlalchemy import String, and_, asc, cast, desc, func, insert, or_, select, update
 from sqlalchemy.engine import Engine
 
 from .db import (
@@ -48,12 +48,36 @@ def iso(dt: datetime | None) -> str | None:
     return dt.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z") if dt else None
 
 
+def precise_now() -> datetime:
+    """Like utcnow, but keeps microseconds so actions in the same second stay in order."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 def get_engine(request: Request) -> Engine:
     return request.app.state.engine
 
 
 Db = Annotated[Engine, Depends(get_engine)]
 
+
+class NewMessage(BaseModel):
+    kind: Literal["reply", "note", "customer"]
+    body: str = Field(min_length=1, max_length=10000)
+
+    @field_validator("body")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("must not be blank")
+        return v
+
+
+class TicketChanges(BaseModel):
+    status: Literal["New", "Open", "Waiting on customer", "Solved"] | None = None
+    priority: Literal["Low", "Normal", "High", "Urgent"] | None = None
+    # Omit to leave alone; null to unassign.
+    assignee_id: int | None = None
 
 class NewRating(BaseModel):
     score: int = Field(ge=1, le=5)
@@ -265,6 +289,93 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def dashboard(db: Db):
         with db.connect() as conn:
             return build_dashboard(conn, utcnow())
+
+    def load_ticket(conn, ticket_id: int) -> dict:
+        row = conn.execute(base.where(tickets.c.id == ticket_id)).mappings().first()
+        if not row:
+            raise HTTPException(404, "Ticket not found")
+        return row_out(row)
+
+    def timeline(conn, ticket_id: int) -> list[dict]:
+        msgs = conn.execute(select(messages).where(messages.c.ticket_id == ticket_id)).mappings().all()
+        evs = conn.execute(select(ticket_events).where(ticket_events.c.ticket_id == ticket_id)).mappings().all()
+        items = [
+            {"type": "message", "id": m["id"], "kind": m["kind"], "author": m["author"],
+             "body": m["body"], "created_at": iso(m["created_at"]), "_at": m["created_at"]}
+            for m in msgs
+        ] + [
+            {"type": "event", "id": e["id"], "field": e["field"], "old_value": e["old_value"],
+             "new_value": e["new_value"], "actor": e["actor"], "created_at": iso(e["created_at"]),
+             "_at": e["created_at"]}
+            for e in evs
+        ]
+        # Oldest first; at the same moment the message comes before the change it led to.
+        items.sort(key=lambda i: (i["_at"], 0 if i["type"] == "message" else 1, i["id"]))
+        for i in items:
+            del i["_at"]
+        return items
+
+    def detail(conn, ticket_id: int) -> dict:
+        return {**load_ticket(conn, ticket_id), "timeline": timeline(conn, ticket_id)}
+
+    @app.get("/api/tickets/{ticket_id}")
+    def get_ticket(ticket_id: int, db: Db):
+        with db.connect() as conn:
+            return detail(conn, ticket_id)
+
+    @app.post("/api/tickets/{ticket_id}/messages", status_code=201)
+    def add_message(ticket_id: int, body: NewMessage, db: Db):
+        now = precise_now()
+        with db.begin() as conn:
+            t = load_ticket(conn, ticket_id)
+            if body.kind == "customer":
+                author = t["customer"]["name"]
+            else:  # replies and notes are written as the assignee
+                author = t["assignee"]["name"] if t["assignee"] else "Support team"
+            conn.execute(insert(messages).values(
+                ticket_id=ticket_id, kind=body.kind, author=author, body=body.body, created_at=now))
+            # Only the first reply to the customer counts as the first answer; a note never does.
+            if body.kind == "reply":
+                conn.execute(update(tickets).where(
+                    and_(tickets.c.id == ticket_id, tickets.c.first_answered_at.is_(None))
+                ).values(first_answered_at=now))
+            return detail(conn, ticket_id)
+
+    @app.patch("/api/tickets/{ticket_id}")
+    def change_ticket(ticket_id: int, body: TicketChanges, db: Db):
+        now = precise_now()
+        sent = body.model_fields_set
+        with db.begin() as conn:
+            t = load_ticket(conn, ticket_id)
+            actor = t["assignee"]["name"] if t["assignee"] else "Support team"
+            values: dict = {}
+            events: list[tuple[str, str | None, str | None]] = []
+            if body.status is not None and body.status != t["status"]:
+                values["status"] = body.status
+                events.append(("status", t["status"], body.status))
+                if body.status == "Solved":
+                    values["solved_at"] = now
+                elif t["status"] == "Solved":
+                    values["solved_at"] = None  # reopened
+            if body.priority is not None and body.priority != t["priority"]:
+                values["priority"] = body.priority
+                events.append(("priority", t["priority"], body.priority))
+            if "assignee_id" in sent and body.assignee_id != (t["assignee"] or {}).get("id"):
+                new_name = None
+                if body.assignee_id is not None:
+                    agent = conn.execute(select(agents).where(agents.c.id == body.assignee_id)).mappings().first()
+                    if not agent:
+                        raise HTTPException(422, "Unknown assignee")
+                    new_name = agent["name"]
+                values["assignee_id"] = body.assignee_id
+                events.append(("assignee", t["assignee"]["name"] if t["assignee"] else None, new_name))
+            if values:
+                conn.execute(update(tickets).where(tickets.c.id == ticket_id).values(**values))
+                for field, old, new in events:
+                    conn.execute(insert(ticket_events).values(
+                        ticket_id=ticket_id, field=field, old_value=old, new_value=new,
+                        actor=actor, created_at=now))
+            return detail(conn, ticket_id)
 
     def satisfaction_out(r) -> dict:
         return {

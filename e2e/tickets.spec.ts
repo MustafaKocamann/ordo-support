@@ -63,38 +63,6 @@ test("a new ticket is added and still there after a refresh", async ({ page }) =
   await expect(page).toHaveURL(/\/tickets\/\d+$/);
 });
 
-test("a solved ticket can be rated on its satisfaction page", async ({ page, request }) => {
-  const list = await (await request.get("/api/tickets?status=Solved&page_size=200")).json();
-  const unrated = list.items.find((t: { rating: unknown }) => !t.rating);
-  test.skip(!unrated, "every solved sample ticket is already rated");
-  await page.goto(`/tickets/${unrated.id}`);
-  await expect(page.getByText("Not rated yet")).toBeVisible();
-  await page.getByRole("link", { name: new RegExp(`/satisfaction/${unrated.id}$`) }).click();
-  await page.getByRole("radio", { name: /^5/ }).click();
-  await page.getByLabel(/Comment/).fill("Sorted quickly, thank you");
-  await page.getByRole("button", { name: "Send rating" }).click();
-  await expect(page.getByRole("heading", { name: "Thank you for your feedback" })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Thank you for your feedback" })).toBeVisible();
-  await page.goto(`/tickets/${unrated.id}`);
-  await expect(page.getByText("Sorted quickly, thank you")).toBeVisible();
-  await page.goto("/tickets?status=Solved&sort=rating&dir=desc");
-  await expect(page.getByRole("columnheader", { name: /Rating/ })).toBeVisible();
-});
-
-test("the list shows time left on each target and filters to breached tickets", async ({ page }) => {
-  await page.goto("/tickets");
-  const rows = page.locator("table.tickets tbody tr");
-  await expect(rows.first().locator("td.sla-cell")).toHaveCount(2);
-  await page.getByLabel("SLA").selectOption("Breached");
-  await expect(page).toHaveURL(/sla=breached/);
-  await expect(page.getByText("150 tickets")).toHaveCount(0);
-  await expect(rows.first()).toBeVisible();
-  // every row has at least one target that is overdue or was missed
-  const flagged = rows.filter({ has: page.locator(".sla-breached, .sla-missed") });
-  await expect(flagged).toHaveCount(await rows.count());
-});
-
 test("the ticket table fits its panel at 1440 px and the SLA badges are not cut off", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

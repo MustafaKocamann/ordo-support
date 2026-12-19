@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { addMessage, changeTicket, getMeta, getTicket } from "../api";
+import { LinkedArticles } from "../components/LinkedArticles";
 import { PriorityBadge, StatusBadge } from "../components/Badge";
 import { SatisfactionPanel } from "../components/SatisfactionPanel";
 import { Timeline } from "../components/Timeline";
@@ -134,6 +135,7 @@ export function TicketDetailPage() {
               <dt>Solved</dt><dd>{ticket.solved_at ? formatDateTime(ticket.solved_at) : "Not yet"}</dd>
             </dl>
           </section>
+          <LinkedArticles ticketId={ticket.id} />
           <SatisfactionPanel ticketId={ticket.id} />
         </aside>
       </div>

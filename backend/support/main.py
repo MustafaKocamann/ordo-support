@@ -22,6 +22,7 @@ from .db import (
     ticket_events,
     tickets,
 )
+from .articles import router as articles_router
 from .dashboard import build_dashboard
 from .seed import seed_if_empty, utcnow
 
@@ -285,6 +286,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             row = conn.execute(base.where(tickets.c.id == tid)).mappings().one()
         return row_out(row)
 
+    app.include_router(articles_router)
     @app.get("/api/dashboard")
     def dashboard(db: Db):
         with db.connect() as conn:

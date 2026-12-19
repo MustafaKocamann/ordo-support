@@ -1,6 +1,6 @@
-# Accountable Support
+# Ordo Support
 
-Accountable Support is a ticket system for the support team of the business that uses Accountable, its CRM. Customers raise tickets, and the team answers them. It is a companion app in the Accountable suite with its own repo and its own database.
+Ordo Support is a ticket system for the support team of the business that uses Ordo, its CRM. Customers raise tickets, and the team answers them. It is a companion app in the Accountable suite with its own repo and its own database.
 
 ## Where to find things
 

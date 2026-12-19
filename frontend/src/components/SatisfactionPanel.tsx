@@ -5,12 +5,21 @@ import { formatDate } from "../format";
 import type { Satisfaction } from "../types";
 
 /** Shows a ticket's customer rating, or the link to the satisfaction page once the ticket is solved. */
-export function SatisfactionPanel({ ticketId }: { ticketId: number | string }) {
+export function SatisfactionPanel({
+  ticketId,
+  status,
+  solvedAt,
+}: {
+  ticketId: number | string;
+  /** The ticket's status and solve time: when they change (solved, reopened, solved again) the rating is fetched again. */
+  status?: string;
+  solvedAt?: string | null;
+}) {
   const [s, setS] = useState<Satisfaction | null>(null);
 
   useEffect(() => {
     getSatisfaction(ticketId).then(setS).catch(() => setS(null));
-  }, [ticketId]);
+  }, [ticketId, status, solvedAt]);
 
   if (!s) return null;
   return (

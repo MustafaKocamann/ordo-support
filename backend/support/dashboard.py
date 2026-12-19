@@ -8,8 +8,8 @@ from statistics import median
 from sqlalchemy import select
 from sqlalchemy.engine import Connection
 
-from .db import PRIORITIES, ratings, tickets
-from .sla import SLA_TARGETS
+from .db import PRIORITIES, current_rating_join, ratings, tickets
+from .sla import SLA_TARGETS, compute_sla
 
 WEEKS = 13  # about three months
 
@@ -27,15 +27,20 @@ def _hours(delta: timedelta) -> float:
 
 
 def build_dashboard(conn: Connection, now: datetime) -> dict:
-    first = week_start(now) - timedelta(weeks=WEEKS - 1)
-    starts = [first + timedelta(weeks=i) for i in range(WEEKS)]
+    rows = conn.execute(select(tickets)).mappings().all()
+    # The weeks cover every ticket, however old, so the weekly numbers add up to the totals.
+    # Never fewer than WEEKS weeks, so a young database still gets a full chart.
+    this_week = week_start(now)
+    oldest = min((week_start(t["created_at"]) for t in rows), default=this_week)
+    first = min(oldest, this_week - timedelta(weeks=WEEKS - 1))
+    count = (this_week - first) // timedelta(weeks=1) + 1
+    starts = [first + timedelta(weeks=i) for i in range(count)]
     index = {s: i for i, s in enumerate(starts)}
     weekly = [
         {"week": s.date().isoformat(), "created": 0, "solved": 0, "rating_sum": 0, "rating_count": 0}
         for s in starts
     ]
 
-    rows = conn.execute(select(tickets)).mappings().all()
     reply_h: dict[str, list[float]] = {p: [] for p in PRIORITIES}
     solve_h: dict[str, list[float]] = {p: [] for p in PRIORITIES}
     breaches = {p: {"first_reply": 0, "solve": 0} for p in PRIORITIES}
@@ -58,17 +63,18 @@ def build_dashboard(conn: Connection, now: datetime) -> dict:
         if t["solved_at"]:
             solve_h[p].append(_hours(t["solved_at"] - t["created_at"]))
 
-        reply_target, solve_target = DASHBOARD_SLA[p]
-        reply_end = t["first_answered_at"] or now
-        solve_end = t["solved_at"] or now
-        late_reply = reply_end - t["created_at"] > reply_target
-        late_solve = solve_end - t["created_at"] > solve_target
+        # Same clocks as the ticket list and ticket page (sla.py), so the numbers always agree.
+        sla = compute_sla(p, t["created_at"], t["first_answered_at"], t["solved_at"], now)
+        late_reply = sla["first_reply"]["state"] in ("breached", "missed")
+        late_solve = sla["solve"]["state"] in ("breached", "missed")
         breaches[p]["first_reply"] += late_reply
         breaches[p]["solve"] += late_solve
-        breached_tickets += late_reply or late_solve
+        breached_tickets += sla["breached"]
 
     all_scores = []
-    for r in conn.execute(select(ratings)).mappings().all():
+    # Only the rating for each ticket's current solve cycle counts (a reopened ticket has none yet).
+    current = select(ratings).join(tickets, current_rating_join())
+    for r in conn.execute(current).mappings().all():
         all_scores.append(r["score"])
         i = index.get(week_start(r["created_at"]))
         if i is not None:

@@ -23,6 +23,8 @@ const COLUMNS: { key: SortKey; label: string }[] = [
 
 const FILTERS = ["status", "priority", "organization_id", "assignee", "sla"] as const;
 
+const REFRESH_MS = 60_000;
+
 export function TicketListPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -82,8 +84,15 @@ export function TicketListPage() {
         }
       })
       .catch((e: Error) => current && setError(e.message));
+    // SLA countdowns are computed by the server, so fetch again every minute to keep them current.
+    const timer = setInterval(() => {
+      getTickets(p)
+        .then((d) => current && setData(d))
+        .catch(() => {});
+    }, REFRESH_MS);
     return () => {
       current = false;
+      clearInterval(timer);
     };
   }, [query]);
 
@@ -107,6 +116,8 @@ export function TicketListPage() {
 
   const hasFilters = FILTERS.some((f) => params.get(f)) || q;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
+  // The server clamps a page past the end, so show the page it actually returned.
+  const shownPage = data ? data.page : page;
 
   return (
     <div className="page">
@@ -242,13 +253,13 @@ export function TicketListPage() {
 
       {data && data.total > PAGE_SIZE && (
         <nav className="pager" aria-label="Pages">
-          <button className="btn ghost" disabled={page <= 1} onClick={() => update({ page: String(page - 1) }, true)}>
+          <button className="btn ghost" disabled={shownPage <= 1} onClick={() => update({ page: String(shownPage - 1) }, true)}>
             Previous
           </button>
           <span>
-            Page {page} of {totalPages}
+            Page {shownPage} of {totalPages}
           </span>
-          <button className="btn ghost" disabled={page >= totalPages} onClick={() => update({ page: String(page + 1) }, true)}>
+          <button className="btn ghost" disabled={shownPage >= totalPages} onClick={() => update({ page: String(shownPage + 1) }, true)}>
             Next
           </button>
         </nav>

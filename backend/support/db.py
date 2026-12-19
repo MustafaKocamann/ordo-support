@@ -13,6 +13,7 @@ from sqlalchemy import (
     MetaData,
     String,
     Table,
+    UniqueConstraint,
     Text,
     create_engine,
     event,
@@ -110,14 +111,28 @@ ticket_articles = Table(
     Column("article_id", ForeignKey("articles.id"), primary_key=True),
 )
 
+# One rating per solve cycle. `solved_at` is a copy of the ticket's solved_at when the rating was
+# given: a ticket that is reopened and solved again gets a new solved_at, so the old rating stays
+# as history and the customer can rate the new answer. The current rating of a ticket is the one
+# whose solved_at equals the ticket's solved_at (see `current_rating_join`).
 ratings = Table(
     "ratings",
     metadata,
-    Column("ticket_id", ForeignKey("tickets.id"), primary_key=True),
+    Column("id", Integer, primary_key=True),
+    Column("ticket_id", ForeignKey("tickets.id"), nullable=False, index=True),
+    Column("solved_at", DateTime, nullable=False),
     Column("score", Integer, nullable=False),
     Column("comment", Text, nullable=True),
     Column("created_at", DateTime, nullable=False),
+    UniqueConstraint("ticket_id", "solved_at", name="uq_ratings_ticket_cycle"),
 )
+
+
+def current_rating_join():
+    """ON clause that matches a ticket with the rating for its current solve cycle."""
+    from sqlalchemy import and_
+
+    return and_(ratings.c.ticket_id == tickets.c.id, ratings.c.solved_at == tickets.c.solved_at)
 
 
 def db_path() -> Path:
@@ -140,5 +155,24 @@ def make_engine(path: Path | str | None = None) -> Engine:
     return engine
 
 
+def _migrate_ratings(engine: Engine) -> None:
+    """Databases made before ratings had solve cycles: rebuild the table, keeping every rating."""
+    from sqlalchemy import inspect, text
+
+    insp = inspect(engine)
+    if not insp.has_table("ratings") or "solved_at" in {c["name"] for c in insp.get_columns("ratings")}:
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE ratings RENAME TO ratings_old"))
+        conn.execute(text("DROP INDEX IF EXISTS ix_ratings_ticket_id"))
+        ratings.create(conn)
+        conn.execute(text(
+            "INSERT INTO ratings (ticket_id, solved_at, score, comment, created_at) "
+            "SELECT r.ticket_id, COALESCE(t.solved_at, r.created_at), r.score, r.comment, r.created_at "
+            "FROM ratings_old r JOIN tickets t ON t.id = r.ticket_id"))
+        conn.execute(text("DROP TABLE ratings_old"))
+
+
 def create_schema(engine: Engine) -> None:
+    _migrate_ratings(engine)
     metadata.create_all(engine)

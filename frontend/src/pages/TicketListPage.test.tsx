@@ -163,3 +163,38 @@ it("keeps a sort chosen right after Clear filters (no late search update undoes 
   expect(screen.getByRole("columnheader", { name: /Subject/ })).toHaveAttribute("aria-sort", "ascending");
   expect(screen.getByLabelText("Search tickets")).toHaveValue("");
 });
+
+
+test("shows the page the server returned when the requested page was past the end", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const json = (b: unknown) => new Response(JSON.stringify(b));
+      if (url === "/api/meta") return json(meta);
+      return json({ items: [ticket(1001)], total: 60, page: 3, page_size: 25 });
+    }),
+  );
+  render(
+    <MemoryRouter initialEntries={["/tickets?page=99"]}>
+      <Routes><Route path="/tickets" element={<TicketListPage />} /></Routes>
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText("Page 3 of 3")).toBeInTheDocument();
+});
+
+test("refreshes the list every minute so SLA countdowns stay current", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    render(
+      <MemoryRouter initialEntries={["/tickets"]}>
+        <Routes><Route path="/tickets" element={<TicketListPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Subject 1002");
+    const before = calls.filter((c) => c.startsWith("GET /api/tickets")).length;
+    await vi.advanceTimersByTimeAsync(61_000);
+    await waitFor(() => expect(calls.filter((c) => c.startsWith("GET /api/tickets")).length).toBeGreaterThan(before));
+  } finally {
+    vi.useRealTimers();
+  }
+});

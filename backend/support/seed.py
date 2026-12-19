@@ -10,6 +10,7 @@ from sqlalchemy import insert
 from sqlalchemy.engine import Engine
 
 from . import sample_content as sc
+from .sla import SLA_TARGETS
 from .db import (
     agents,
     articles,
@@ -26,8 +27,8 @@ from .db import (
 )
 
 H = timedelta(hours=1)
-# (first reply, solve) targets, only used here to shape believable sample data
-TARGET_HOURS = {"Urgent": (1, 4), "High": (4, 24), "Normal": (8, 72), "Low": (24, 168)}
+# (first reply, solve) targets in hours, taken from the real SLA targets so the sample data can't drift
+TARGET_HOURS = {p: tuple(s / 3600 for s in t) for p, t in SLA_TARGETS.items()}
 TICKET_COUNT = 150
 FIRST_TICKET_NUMBER = 1001
 MAX_AGE_HOURS = 90 * 24
@@ -170,7 +171,7 @@ def build_rows(now: datetime, seed: int = 42) -> dict[str, list[dict]]:
             score = rng.choices([5, 4, 3, 2, 1], [45, 30, 12, 7, 6])[0]
             if d["solve_delay"] > TARGET_HOURS[d["priority"]][1] * H and score > 1 and rng.random() < 0.5:
                 score -= 1
-            out["ratings"].append(dict(ticket_id=tid, score=score, comment=rng.choice(sc.RATING_COMMENTS[score]),
+            out["ratings"].append(dict(ticket_id=tid, solved_at=solved_at, score=score, comment=rng.choice(sc.RATING_COMMENTS[score]),
                                        created_at=min(solved_at + timedelta(hours=rng.uniform(1, 30)), now)))
     return out
 

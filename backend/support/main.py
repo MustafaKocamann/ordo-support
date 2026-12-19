@@ -5,9 +5,10 @@ from datetime import datetime, timezone
 from typing import Annotated, Callable, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import String, and_, asc, cast, desc, func, insert, or_, select, update
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError
 
 from .db import (
     PRIORITIES,
@@ -15,6 +16,7 @@ from .db import (
     agents,
     contacts,
     create_schema,
+    current_rating_join,
     make_engine,
     messages,
     organizations,
@@ -25,6 +27,7 @@ from .db import (
 from .articles import router as articles_router
 from .dashboard import build_dashboard
 from .seed import seed_if_empty, utcnow
+from .search import contains_pattern
 from .sla import compute_sla, sla_condition
 
 SORT_COLUMNS = {
@@ -80,6 +83,15 @@ class TicketChanges(BaseModel):
     priority: Literal["Low", "Normal", "High", "Urgent"] | None = None
     # Omit to leave alone; null to unassign.
     assignee_id: int | None = None
+
+    @model_validator(mode="after")
+    def no_null_status_or_priority(self):
+        # Omitting a field leaves it alone, but status and priority can't be cleared.
+        for name in ("status", "priority"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} can't be null; leave it out to keep it as it is")
+        return self
+
 
 class NewRating(BaseModel):
     score: int = Field(ge=1, le=5)
@@ -170,7 +182,7 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
             tickets.join(contacts, contacts.c.id == tickets.c.contact_id)
             .join(organizations, organizations.c.id == contacts.c.organization_id)
             .outerjoin(agents, agents.c.id == tickets.c.assignee_id)
-            .outerjoin(ratings, ratings.c.ticket_id == tickets.c.id)
+            .outerjoin(ratings, current_rating_join())
         )
     )
 
@@ -211,15 +223,24 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
     ):
         if sort not in SORT_COLUMNS:
             raise HTTPException(422, f"Cannot sort by {sort}")
+        for value in status:
+            if value not in STATUSES:
+                raise HTTPException(422, f"Unknown status: {value}")
+        for value in priority:
+            if value not in PRIORITIES:
+                raise HTTPException(422, f"Unknown priority: {value}")
+        for value in assignee:
+            if value != "unassigned" and not value.isdigit():
+                raise HTTPException(422, f"Unknown assignee: {value}")
         conds = []
         term = q.strip()
         if term:
-            like = f"%{term.lower()}%"
+            like = contains_pattern(term.lower())
             conds.append(or_(
-                func.lower(tickets.c.subject).like(like),
-                func.lower(contacts.c.name).like(like),
-                func.lower(organizations.c.name).like(like),
-                cast(tickets.c.id, String).like(f"%{term.lstrip('#')}%"),
+                func.lower(tickets.c.subject).like(like, escape="\\"),
+                func.lower(contacts.c.name).like(like, escape="\\"),
+                func.lower(organizations.c.name).like(like, escape="\\"),
+                cast(tickets.c.id, String).like(contains_pattern(term.lstrip("#")), escape="\\"),
             ))
         if status:
             conds.append(tickets.c.status.in_(status))
@@ -256,15 +277,17 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
         count_q = select(func.count()).select_from(
             tickets.join(contacts, contacts.c.id == tickets.c.contact_id)
             .join(organizations, organizations.c.id == contacts.c.organization_id)
-            .outerjoin(ratings, ratings.c.ticket_id == tickets.c.id)
+            .outerjoin(ratings, current_rating_join())
         )
-        query = base.order_by(order, tickets.c.id.desc()).limit(page_size).offset((page - 1) * page_size)
+        query = base.order_by(order, tickets.c.id.desc())
         if where is not None:
             count_q = count_q.where(where)
             query = query.where(where)
         with db.connect() as conn:
             total = conn.execute(count_q).scalar_one()
-            rows = conn.execute(query).mappings().all()
+            # A page past the end (a stale link, or tickets that were solved since) gets the last page.
+            page = min(page, max(1, -(-total // page_size)))
+            rows = conn.execute(query.limit(page_size).offset((page - 1) * page_size)).mappings().all()
         return {"items": [row_out(r) for r in rows], "total": total, "page": page, "page_size": page_size}
 
     @app.post("/api/tickets", status_code=201)
@@ -351,39 +374,52 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
 
     @app.patch("/api/tickets/{ticket_id}")
     def change_ticket(ticket_id: int, body: TicketChanges, db: Db):
-        now = precise_now()
         sent = body.model_fields_set
-        with db.begin() as conn:
-            t = load_ticket(conn, ticket_id)
-            actor = t["assignee"]["name"] if t["assignee"] else "Support team"
-            values: dict = {}
-            events: list[tuple[str, str | None, str | None]] = []
-            if body.status is not None and body.status != t["status"]:
-                values["status"] = body.status
-                events.append(("status", t["status"], body.status))
-                if body.status == "Solved":
-                    values["solved_at"] = now
-                elif t["status"] == "Solved":
-                    values["solved_at"] = None  # reopened
-            if body.priority is not None and body.priority != t["priority"]:
-                values["priority"] = body.priority
-                events.append(("priority", t["priority"], body.priority))
-            if "assignee_id" in sent and body.assignee_id != (t["assignee"] or {}).get("id"):
-                new_name = None
-                if body.assignee_id is not None:
-                    agent = conn.execute(select(agents).where(agents.c.id == body.assignee_id)).mappings().first()
-                    if not agent:
-                        raise HTTPException(422, "Unknown assignee")
-                    new_name = agent["name"]
-                values["assignee_id"] = body.assignee_id
-                events.append(("assignee", t["assignee"]["name"] if t["assignee"] else None, new_name))
-            if values:
-                conn.execute(update(tickets).where(tickets.c.id == ticket_id).values(**values))
-                for field, old, new in events:
-                    conn.execute(insert(ticket_events).values(
-                        ticket_id=ticket_id, field=field, old_value=old, new_value=new,
-                        actor=actor, created_at=now))
-            return detail(conn, ticket_id)
+        # Compare-and-swap: the update only applies if the ticket still looks the way we read it.
+        # If another request changed it first, read it again and work out the changes from there.
+        # So two agents setting the same status cannot both log an event or overwrite solved_at.
+        for _ in range(5):
+            now = precise_now()
+            with db.begin() as conn:
+                t = load_ticket(conn, ticket_id)
+                actor = t["assignee"]["name"] if t["assignee"] else "Support team"
+                values: dict = {}
+                events: list[tuple[str, str | None, str | None]] = []
+                if body.status is not None and body.status != t["status"]:
+                    values["status"] = body.status
+                    events.append(("status", t["status"], body.status))
+                    if body.status == "Solved":
+                        values["solved_at"] = now
+                    elif t["status"] == "Solved":
+                        values["solved_at"] = None  # reopened
+                if body.priority is not None and body.priority != t["priority"]:
+                    values["priority"] = body.priority
+                    events.append(("priority", t["priority"], body.priority))
+                if "assignee_id" in sent and body.assignee_id != (t["assignee"] or {}).get("id"):
+                    new_name = None
+                    if body.assignee_id is not None:
+                        agent = conn.execute(select(agents).where(agents.c.id == body.assignee_id)).mappings().first()
+                        if not agent:
+                            raise HTTPException(422, "Unknown assignee")
+                        new_name = agent["name"]
+                    values["assignee_id"] = body.assignee_id
+                    events.append(("assignee", t["assignee"]["name"] if t["assignee"] else None, new_name))
+                if not values:
+                    return detail(conn, ticket_id)
+                unchanged = and_(
+                    tickets.c.id == ticket_id,
+                    tickets.c.status == t["status"],
+                    tickets.c.priority == t["priority"],
+                    tickets.c.assignee_id.is_(None) if t["assignee"] is None
+                    else tickets.c.assignee_id == t["assignee"]["id"],
+                )
+                if conn.execute(update(tickets).where(unchanged).values(**values)).rowcount == 1:
+                    for field, old, new in events:
+                        conn.execute(insert(ticket_events).values(
+                            ticket_id=ticket_id, field=field, old_value=old, new_value=new,
+                            actor=actor, created_at=now))
+                    return detail(conn, ticket_id)
+        raise HTTPException(409, "The ticket keeps changing. Try again.")
 
     def satisfaction_out(r) -> dict:
         return {
@@ -416,8 +452,14 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
                 raise HTTPException(409, "This ticket is not solved yet, so it can't be rated.")
             if row["rating_score"] is not None:
                 raise HTTPException(409, "This ticket has already been rated.")
-            conn.execute(insert(ratings).values(
-                ticket_id=ticket_id, score=body.score, comment=body.comment, created_at=utcnow()))
+            try:
+                # solved_at ties the rating to this solve cycle; the unique key on
+                # (ticket, solved_at) lets only one of two simultaneous ratings through.
+                conn.execute(insert(ratings).values(
+                    ticket_id=ticket_id, solved_at=row["solved_at"], score=body.score,
+                    comment=body.comment, created_at=utcnow()))
+            except IntegrityError:
+                raise HTTPException(409, "This ticket has already been rated.") from None
             return satisfaction_out(get_ticket_row(conn, ticket_id))
 
     return app

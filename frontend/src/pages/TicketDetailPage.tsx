@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { addMessage, changeTicket, getMeta, getTicket } from "../api";
 import { LinkedArticles } from "../components/LinkedArticles";
@@ -24,6 +24,8 @@ export function TicketDetailPage() {
   const [kind, setKind] = useState<MessageKind>("reply");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  busyRef.current = busy;
 
   useEffect(() => {
     let live = true;
@@ -33,8 +35,16 @@ export function TicketDetailPage() {
       .then((t) => live && setTicket(t))
       .catch((e: Error) => live && setError(e.message));
     getMeta().then((m) => live && setMeta(m)).catch(() => {});
+    // SLA countdowns are computed by the server, so fetch again every minute to keep them current.
+    const timer = setInterval(() => {
+      if (busyRef.current) return;
+      getTicket(id)
+        .then((t) => live && !busyRef.current && setTicket(t))
+        .catch(() => {});
+    }, 60_000);
     return () => {
       live = false;
+      clearInterval(timer);
     };
   }, [id]);
 
@@ -151,7 +161,7 @@ export function TicketDetailPage() {
             </dl>
           </section>
           <LinkedArticles ticketId={ticket.id} />
-          <SatisfactionPanel ticketId={ticket.id} />
+          <SatisfactionPanel ticketId={ticket.id} status={ticket.status} solvedAt={ticket.solved_at} />
         </aside>
       </div>
     </div>

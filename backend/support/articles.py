@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from typing import Annotated
 
+from .search import contains_pattern
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, insert, or_, select, update
@@ -99,11 +100,11 @@ def list_articles(
     query = _with_counts().order_by(func.lower(articles.c.title))
     term = q.strip().lower()
     if term:
-        like = f"%{term}%"
+        like = contains_pattern(term)
         query = query.where(or_(
-            func.lower(articles.c.title).like(like),
-            func.lower(articles.c.category).like(like),
-            func.lower(articles.c.body).like(like),
+            func.lower(articles.c.title).like(like, escape="\\"),
+            func.lower(articles.c.category).like(like, escape="\\"),
+            func.lower(articles.c.body).like(like, escape="\\"),
         ))
     if category:
         query = query.where(articles.c.category == category)

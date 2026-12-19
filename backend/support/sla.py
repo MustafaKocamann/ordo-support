@@ -51,6 +51,11 @@ def _state(target: int, left: int, running: bool) -> str:
     return "due_soon" if left <= target * DUE_SOON_SHARE else "on_track"
 
 
+def first_reply_end(first_answered_at: datetime | None, solved_at: datetime | None) -> datetime | None:
+    """When the first-reply clock stopped: the first reply, or the solve if there was none."""
+    return first_answered_at or solved_at
+
+
 def _clock(created: datetime, target: int, ended: datetime | None, now: datetime) -> dict[str, Any]:
     due = _secs(created) + target
     end = _secs(ended) if ended else _secs(now)
@@ -67,7 +72,7 @@ def _clock(created: datetime, target: int, ended: datetime | None, now: datetime
 def compute_sla(priority: str, created_at: datetime, first_answered_at: datetime | None,
                 solved_at: datetime | None, now: datetime) -> dict[str, Any]:
     first_target, solve_target = SLA_TARGETS[priority]
-    first = _clock(created_at, first_target, first_answered_at or solved_at, now)
+    first = _clock(created_at, first_target, first_reply_end(first_answered_at, solved_at), now)
     solve = _clock(created_at, solve_target, solved_at, now)
     states = {first["state"], solve["state"]}
     return {
@@ -99,7 +104,7 @@ def _clock_sql(index: int, ended, now: datetime):
 
 def sla_condition(kind: str, now: datetime):
     """SQL condition for sla=breached or sla=due_soon."""
-    first_end = func.coalesce(tickets.c.first_answered_at, tickets.c.solved_at)
+    first_end = func.coalesce(tickets.c.first_answered_at, tickets.c.solved_at)  # as first_reply_end
     clocks = [_clock_sql(0, first_end, now), _clock_sql(1, tickets.c.solved_at, now)]
     breached = or_(*[left < 0 for _, left in clocks])
     if kind == "breached":

@@ -21,6 +21,7 @@ What it does so far:
 - New ticket adds a ticket on behalf of a customer. It is saved to the database and is still there after a refresh or a restart.
 - The knowledge base lists about 15 help articles as cards, with a search box over title, category and text, and a category filter. New article and Edit article open a form with a title, category and body. An article page shows the tickets linked to it. The API for linking an article to a ticket is in place (`/api/tickets/{id}/articles`); the ticket page will use it.
 - Clicking a ticket opens a placeholder page for now.
+- Customer satisfaction: a solved ticket has a satisfaction page at `/satisfaction/<ticket number>` where the customer rates the answer from 1 to 5 and can leave a comment. It has no team navigation and takes one rating per ticket. The ticket page shows the link (or the rating and comment once given), and the ticket list has a sortable Rating column. No email is sent, so open the link from the ticket to try it.
 
 Other commands:
 

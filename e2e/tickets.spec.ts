@@ -62,3 +62,22 @@ test("a new ticket is added and still there after a refresh", async ({ page }) =
   await row.click();
   await expect(page).toHaveURL(/\/tickets\/\d+$/);
 });
+
+test("a solved ticket can be rated on its satisfaction page", async ({ page, request }) => {
+  const list = await (await request.get("/api/tickets?status=Solved&page_size=200")).json();
+  const unrated = list.items.find((t: { rating: unknown }) => !t.rating);
+  test.skip(!unrated, "every solved sample ticket is already rated");
+  await page.goto(`/tickets/${unrated.id}`);
+  await expect(page.getByText("Not rated yet")).toBeVisible();
+  await page.getByRole("link", { name: new RegExp(`/satisfaction/${unrated.id}$`) }).click();
+  await page.getByRole("radio", { name: /^5/ }).click();
+  await page.getByLabel(/Comment/).fill("Sorted quickly, thank you");
+  await page.getByRole("button", { name: "Send rating" }).click();
+  await expect(page.getByRole("heading", { name: "Thank you for your feedback" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Thank you for your feedback" })).toBeVisible();
+  await page.goto(`/tickets/${unrated.id}`);
+  await expect(page.getByText("Sorted quickly, thank you")).toBeVisible();
+  await page.goto("/tickets?status=Solved&sort=rating&dir=desc");
+  await expect(page.getByRole("columnheader", { name: /Rating/ })).toBeVisible();
+});

@@ -1,4 +1,4 @@
-import type { Article, ArticleInput, ArticleList, ArticleSummary, Meta, NewTicketInput, Ticket, TicketPage } from "./types";
+import type { Article, ArticleInput, ArticleList, ArticleSummary, Meta, NewTicketInput, Satisfaction, Ticket, TicketPage } from "./types";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -46,3 +46,11 @@ export const linkArticle = (ticketId: number, articleId: number) =>
   request<{ items: ArticleSummary[] }>(`/api/tickets/${ticketId}/articles/${articleId}`, json("PUT"));
 export const unlinkArticle = (ticketId: number, articleId: number) =>
   request<{ items: ArticleSummary[] }>(`/api/tickets/${ticketId}/articles/${articleId}`, json("DELETE"));
+export const getSatisfaction = (ticketId: number | string) => request<Satisfaction>(`/api/tickets/${ticketId}/satisfaction`);
+
+export const submitRating = (ticketId: number | string, score: number, comment: string) =>
+  request<Satisfaction>(`/api/tickets/${ticketId}/satisfaction`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ score, comment }),
+  });

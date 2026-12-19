@@ -1,4 +1,4 @@
-import type { MessageKind, Meta, NewTicketInput, Satisfaction, Ticket, TicketChanges, TicketDetail, TicketPage } from "./types";
+import type { DashboardData, MessageKind, Meta, NewTicketInput, Satisfaction, Ticket, TicketChanges, TicketDetail, TicketPage } from "./types";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -28,6 +28,8 @@ export const createTicket = (input: NewTicketInput) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
+
+export const getDashboard = () => request<DashboardData>("/api/dashboard");
 
 export const getTicket = (id: string | number) => request<TicketDetail>(`/api/tickets/${id}`);
 

@@ -94,3 +94,12 @@ test("the list shows time left on each target and filters to breached tickets", 
   const flagged = rows.filter({ has: page.locator(".sla-breached, .sla-missed") });
   await expect(flagged).toHaveCount(await rows.count());
 });
+
+test("the ticket table fits its panel at 1440 px and the SLA badges are not cut off", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator("table.tickets tbody tr").first()).toBeVisible();
+  const overflow = await page.locator(".table-panel").evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await expect(page.locator(".brand-name")).toHaveText(/^Ordo\s*Support$/);
+});

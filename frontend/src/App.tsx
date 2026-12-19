@@ -34,7 +34,7 @@ export default function App() {
             </svg>
           </span>
           <span className="brand-name">
-            Accountable
+            Ordo
             <span className="brand-product">Support</span>
           </span>
         </div>

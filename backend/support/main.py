@@ -21,6 +21,7 @@ from .db import (
     ticket_events,
     tickets,
 )
+from .articles import router as articles_router
 from .seed import seed_if_empty, utcnow
 
 SORT_COLUMNS = {
@@ -233,6 +234,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                     actor="Support team", created_at=now))
             row = conn.execute(base.where(tickets.c.id == tid)).mappings().one()
         return row_out(row)
+
+    app.include_router(articles_router)
 
     return app
 

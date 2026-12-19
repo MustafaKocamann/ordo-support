@@ -1,5 +1,7 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { ComingSoon } from "./pages/ComingSoon";
+import { ArticlePage } from "./pages/ArticlePage";
+import { KnowledgeBasePage } from "./pages/KnowledgeBasePage";
 import { TicketDetailPage } from "./pages/TicketDetailPage";
 import { TicketListPage } from "./pages/TicketListPage";
 
@@ -43,7 +45,8 @@ export default function App() {
           <Route path="/" element={<Navigate to="/tickets" replace />} />
           <Route path="/tickets" element={<TicketListPage />} />
           <Route path="/tickets/:id" element={<TicketDetailPage />} />
-          <Route path="/knowledge-base" element={<ComingSoon title="Knowledge base" />} />
+          <Route path="/knowledge-base" element={<KnowledgeBasePage />} />
+          <Route path="/knowledge-base/:id" element={<ArticlePage />} />
           <Route path="/dashboard" element={<ComingSoon title="Dashboard" />} />
           <Route path="*" element={<ComingSoon title="Page not found" />} />
         </Routes>

@@ -38,3 +38,30 @@ export interface NewTicketInput {
   assignee_id: number | null;
   message: string;
 }
+
+export interface ArticleSummary {
+  id: number;
+  title: string;
+  category: string;
+  snippet: string;
+  updated_at: string;
+  ticket_count: number;
+}
+
+export interface ArticleList {
+  items: ArticleSummary[];
+  total: number;
+  categories: string[];
+}
+
+export interface Article extends ArticleSummary {
+  body: string;
+  created_at: string;
+  tickets: { id: number; subject: string; status: Status; priority: Priority; customer: string; organization: string }[];
+}
+
+export interface ArticleInput {
+  title: string;
+  category: string;
+  body: string;
+}

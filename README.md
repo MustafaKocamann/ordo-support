@@ -16,9 +16,10 @@ The first run fetches the frontend and backend packages, then starts both and pr
 
 What it does so far:
 
-- A sidebar with Tickets, Knowledge base and Dashboard. The last two are placeholders.
+- A sidebar with Tickets, Knowledge base and Dashboard. Dashboard is a placeholder.
 - The ticket list is the landing page. It shows about 150 sample tickets, 25 to a page, with a search box over subject, customer, organization and ticket number, filters for status, priority, organization and assignee, and columns you can sort. The filters are kept in the address, so a refresh keeps them.
 - New ticket adds a ticket on behalf of a customer. It is saved to the database and is still there after a refresh or a restart.
+- The knowledge base lists about 15 help articles as cards, with a search box over title, category and text, and a category filter. New article and Edit article open a form with a title, category and body. An article page shows the tickets linked to it. The API for linking an article to a ticket is in place (`/api/tickets/{id}/articles`); the ticket page will use it.
 - Clicking a ticket opens a placeholder page for now.
 
 Other commands:

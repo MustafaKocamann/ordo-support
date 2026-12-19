@@ -1,4 +1,4 @@
-import type { Meta, NewTicketInput, Ticket, TicketPage } from "./types";
+import type { Article, ArticleInput, ArticleList, ArticleSummary, Meta, NewTicketInput, Ticket, TicketPage } from "./types";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -28,3 +28,21 @@ export const createTicket = (input: NewTicketInput) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
+
+const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+export const getArticles = (params: URLSearchParams) => request<ArticleList>(`/api/articles?${params.toString()}`);
+export const getArticle = (id: number | string) => request<Article>(`/api/articles/${id}`);
+export const createArticle = (input: ArticleInput) => request<Article>("/api/articles", json("POST", input));
+export const updateArticle = (id: number, input: ArticleInput) => request<Article>(`/api/articles/${id}`, json("PUT", input));
+
+export const getTicketArticles = (ticketId: number) =>
+  request<{ items: ArticleSummary[] }>(`/api/tickets/${ticketId}/articles`);
+export const linkArticle = (ticketId: number, articleId: number) =>
+  request<{ items: ArticleSummary[] }>(`/api/tickets/${ticketId}/articles/${articleId}`, json("PUT"));
+export const unlinkArticle = (ticketId: number, articleId: number) =>
+  request<{ items: ArticleSummary[] }>(`/api/tickets/${ticketId}/articles/${articleId}`, json("DELETE"));

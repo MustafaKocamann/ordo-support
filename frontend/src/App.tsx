@@ -1,5 +1,6 @@
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useMatch } from "react-router-dom";
 import { ComingSoon } from "./pages/ComingSoon";
+import { SatisfactionPage } from "./pages/SatisfactionPage";
 import { TicketDetailPage } from "./pages/TicketDetailPage";
 import { TicketListPage } from "./pages/TicketListPage";
 
@@ -11,6 +12,14 @@ const NAV = [
 ];
 
 export default function App() {
+  // The satisfaction page is for customers, so it has no team navigation.
+  if (useMatch("/satisfaction/:id")) {
+    return (
+      <Routes>
+        <Route path="/satisfaction/:id" element={<SatisfactionPage />} />
+      </Routes>
+    );
+  }
   return (
     <div className="shell">
       <aside className="sidebar">

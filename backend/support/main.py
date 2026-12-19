@@ -18,6 +18,7 @@ from .db import (
     make_engine,
     messages,
     organizations,
+    ratings,
     ticket_events,
     tickets,
 )
@@ -33,6 +34,7 @@ SORT_COLUMNS = {
     "status": None,
     "assignee": agents.c.name,
     "created_at": tickets.c.created_at,
+    "rating": None,  # unrated tickets sort below rated ones
 }
 
 
@@ -51,6 +53,17 @@ def get_engine(request: Request) -> Engine:
 
 
 Db = Annotated[Engine, Depends(get_engine)]
+
+
+class NewRating(BaseModel):
+    score: int = Field(ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("comment")
+    @classmethod
+    def clean_comment(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        return v or None
 
 
 class NewTicket(BaseModel):
@@ -123,13 +136,22 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
             organizations.c.name.label("organization"),
             agents.c.id.label("assignee_id"),
             agents.c.name.label("assignee"),
+            ratings.c.score.label("rating_score"),
+            ratings.c.comment.label("rating_comment"),
+            ratings.c.created_at.label("rating_created_at"),
         )
         .select_from(
             tickets.join(contacts, contacts.c.id == tickets.c.contact_id)
             .join(organizations, organizations.c.id == contacts.c.organization_id)
             .outerjoin(agents, agents.c.id == tickets.c.assignee_id)
+            .outerjoin(ratings, ratings.c.ticket_id == tickets.c.id)
         )
     )
+
+    def rating_out(r) -> dict | None:
+        if r["rating_score"] is None:
+            return None
+        return {"score": r["rating_score"], "comment": r["rating_comment"], "created_at": iso(r["rating_created_at"])}
 
     def row_out(r) -> dict:
         return {
@@ -144,6 +166,7 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
             "first_answered_at": iso(r["first_answered_at"]),
             "solved_at": iso(r["solved_at"]),
             "sla": compute_sla(r["priority"], r["created_at"], r["first_answered_at"], r["solved_at"], clock()),
+            "rating": rating_out(r),
         }
 
     @app.get("/api/tickets")
@@ -195,6 +218,8 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
             col = _rank(tickets.c.priority, PRIORITIES)
         elif sort == "status":
             col = _rank(tickets.c.status, STATUSES)
+        elif sort == "rating":
+            col = func.coalesce(ratings.c.score, 0)
         else:
             col = SORT_COLUMNS[sort]
             if sort in ("subject", "customer", "organization", "assignee"):
@@ -205,6 +230,7 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
         count_q = select(func.count()).select_from(
             tickets.join(contacts, contacts.c.id == tickets.c.contact_id)
             .join(organizations, organizations.c.id == contacts.c.organization_id)
+            .outerjoin(ratings, ratings.c.ticket_id == tickets.c.id)
         )
         query = base.order_by(order, tickets.c.id.desc()).limit(page_size).offset((page - 1) * page_size)
         if where is not None:
@@ -239,6 +265,41 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
                     actor="Support team", created_at=now))
             row = conn.execute(base.where(tickets.c.id == tid)).mappings().one()
         return row_out(row)
+
+    def satisfaction_out(r) -> dict:
+        return {
+            "ticket_id": r["id"],
+            "subject": r["subject"],
+            "customer": r["customer"],
+            "organization": r["organization"],
+            "status": r["status"],
+            "can_rate": r["status"] == "Solved" and r["rating_score"] is None,
+            "rating": rating_out(r),
+            "path": f"/satisfaction/{r['id']}",
+        }
+
+    def get_ticket_row(conn, ticket_id: int):
+        row = conn.execute(base.where(tickets.c.id == ticket_id)).mappings().first()
+        if not row:
+            raise HTTPException(404, "Ticket not found")
+        return row
+
+    @app.get("/api/tickets/{ticket_id}/satisfaction")
+    def get_satisfaction(ticket_id: int, db: Db):
+        with db.connect() as conn:
+            return satisfaction_out(get_ticket_row(conn, ticket_id))
+
+    @app.post("/api/tickets/{ticket_id}/satisfaction", status_code=201)
+    def rate_ticket(ticket_id: int, body: NewRating, db: Db):
+        with db.begin() as conn:
+            row = get_ticket_row(conn, ticket_id)
+            if row["status"] != "Solved":
+                raise HTTPException(409, "This ticket is not solved yet, so it can't be rated.")
+            if row["rating_score"] is not None:
+                raise HTTPException(409, "This ticket has already been rated.")
+            conn.execute(insert(ratings).values(
+                ticket_id=ticket_id, score=body.score, comment=body.comment, created_at=utcnow()))
+            return satisfaction_out(get_ticket_row(conn, ticket_id))
 
     return app
 

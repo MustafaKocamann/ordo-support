@@ -21,6 +21,7 @@ What it does so far:
 - New ticket adds a ticket on behalf of a customer. It is saved to the database and is still there after a refresh or a restart.
 - SLA targets: each priority has a first-reply and a solve target (Urgent 1 h and 4 h, High 4 h and 1 day, Normal 8 h and 3 days, Low 1 day and 1 week), counted in calendar hours from creation with no pauses. The list shows the time left on each, marks a target as close when a quarter of it is left, and flags a ticket as breached when a target is past or was missed. Filter the list to breached or close-to-target tickets with the SLA filter.
 - Clicking a ticket opens a placeholder page for now.
+- Customer satisfaction: a solved ticket has a satisfaction page at `/satisfaction/<ticket number>` where the customer rates the answer from 1 to 5 and can leave a comment. It has no team navigation and takes one rating per ticket. The ticket page shows the link (or the rating and comment once given), and the ticket list has a sortable Rating column. No email is sent, so open the link from the ticket to try it.
 
 Other commands:
 

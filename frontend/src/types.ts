@@ -19,6 +19,23 @@ export interface Sla {
   due_soon: boolean;
 }
 
+export interface Rating {
+  score: number;
+  comment: string | null;
+  created_at: string;
+}
+
+export interface Satisfaction {
+  ticket_id: number;
+  subject: string;
+  customer: string;
+  organization: string;
+  status: Status;
+  can_rate: boolean;
+  rating: Rating | null;
+  path: string;
+}
+
 export interface Ticket {
   id: number;
   subject: string;
@@ -31,6 +48,7 @@ export interface Ticket {
   first_answered_at: string | null;
   solved_at: string | null;
   sla: Sla;
+  rating: Rating | null;
 }
 
 export interface TicketPage {
@@ -48,7 +66,7 @@ export interface Meta {
   contacts: { id: number; name: string; job_title: string; organization_id: number; organization: string }[];
 }
 
-export type SortKey = "id" | "subject" | "customer" | "organization" | "priority" | "status" | "assignee" | "created_at";
+export type SortKey = "id" | "subject" | "customer" | "organization" | "priority" | "status" | "assignee" | "created_at" | "rating";
 
 export interface NewTicketInput {
   subject: string;

@@ -18,6 +18,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "status", label: "Status" },
   { key: "assignee", label: "Assignee" },
   { key: "created_at", label: "Created" },
+  { key: "rating", label: "Rating" },
 ];
 
 const FILTERS = ["status", "priority", "organization_id", "assignee", "sla"] as const;
@@ -84,7 +85,7 @@ export function TicketListPage() {
 
   function sortBy(key: SortKey) {
     if (sort === key) update({ sort: key, dir: dir === "asc" ? "desc" : "asc" });
-    else update({ sort: key, dir: key === "created_at" || key === "id" || key === "priority" ? "desc" : "asc" });
+    else update({ sort: key, dir: key === "created_at" || key === "id" || key === "priority" || key === "rating" ? "desc" : "asc" });
   }
 
   async function add(input: NewTicketInput) {
@@ -218,6 +219,9 @@ export function TicketListPage() {
                 </td>
                 <td>{t.assignee?.name ?? <span className="muted">Unassigned</span>}</td>
                 <td title={formatDate(t.created_at)}>{timeAgo(t.created_at)}</td>
+                <td title={t.rating?.comment ?? undefined}>
+                  {t.rating ? <span className="mono">{t.rating.score} / 5</span> : <span className="muted">–</span>}
+                </td>
                 <td className="sla-cell">
                   <SlaBadge clock={t.sla.first_reply} label="First reply" />
                 </td>

@@ -30,6 +30,7 @@ const ticket = (id: number, over: Partial<Ticket> = {}): Ticket => ({
     breached: true,
     due_soon: false,
   },
+  rating: null,
   ...over,
 });
 

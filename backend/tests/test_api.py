@@ -74,3 +74,57 @@ def test_create_ticket_validation(client):
                                              "priority": "Huge"}).status_code == 422
     assert client.post("/api/tickets", json={"subject": "a", "contact_id": 1, "message": "x",
                                              "assignee_id": 99}).status_code == 422
+
+
+def _ticket_with(client, solved: bool, rated: bool):
+    items = client.get("/api/tickets", params={"page_size": 200}).json()["items"]
+    for t in items:
+        if (t["status"] == "Solved") == solved and (t["rating"] is not None) == rated:
+            return t
+    raise AssertionError("no matching sample ticket")
+
+
+def test_list_shows_rating_and_sorts_by_it(client):
+    items = client.get("/api/tickets", params={"sort": "rating", "dir": "desc", "page_size": 200}).json()["items"]
+    scores = [t["rating"]["score"] if t["rating"] else 0 for t in items]
+    assert scores == sorted(scores, reverse=True) and scores[0] >= 4
+    rated = _ticket_with(client, solved=True, rated=True)
+    assert 1 <= rated["rating"]["score"] <= 5
+
+
+def test_satisfaction_page_data(client):
+    t = _ticket_with(client, solved=True, rated=False) if any(
+        x["status"] == "Solved" and not x["rating"]
+        for x in client.get("/api/tickets", params={"page_size": 200}).json()["items"]
+    ) else None
+    open_t = _ticket_with(client, solved=False, rated=False)
+    s = client.get(f"/api/tickets/{open_t['id']}/satisfaction").json()
+    assert s["can_rate"] is False and s["rating"] is None and s["path"] == f"/satisfaction/{open_t['id']}"
+    if t:
+        assert client.get(f"/api/tickets/{t['id']}/satisfaction").json()["can_rate"] is True
+    assert client.get("/api/tickets/999999/satisfaction").status_code == 404
+
+
+def test_rate_a_solved_ticket_once(client, engine):
+    from sqlalchemy import delete
+
+    from support.db import ratings
+
+    t = _ticket_with(client, solved=True, rated=True)
+    with engine.begin() as conn:
+        conn.execute(delete(ratings).where(ratings.c.ticket_id == t["id"]))
+    url = f"/api/tickets/{t['id']}/satisfaction"
+    assert client.get(url).json()["can_rate"] is True
+    r = client.post(url, json={"score": 4, "comment": "  Quick and clear.  "})
+    assert r.status_code == 201 and r.json()["rating"]["score"] == 4 and r.json()["can_rate"] is False
+    shown = next(x for x in client.get("/api/tickets", params={"q": f"#{t['id']}"}).json()["items"] if x["id"] == t["id"])
+    assert shown["rating"]["comment"] == "Quick and clear."
+    assert client.post(url, json={"score": 5}).status_code == 409
+
+
+def test_rating_validation_and_unsolved(client):
+    open_t = _ticket_with(client, solved=False, rated=False)
+    assert client.post(f"/api/tickets/{open_t['id']}/satisfaction", json={"score": 5}).status_code == 409
+    solved = _ticket_with(client, solved=True, rated=True)
+    for bad in (0, 6):
+        assert client.post(f"/api/tickets/{solved['id']}/satisfaction", json={"score": bad}).status_code == 422

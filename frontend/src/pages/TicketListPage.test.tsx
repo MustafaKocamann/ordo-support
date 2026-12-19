@@ -24,6 +24,12 @@ const ticket = (id: number, over: Partial<Ticket> = {}): Ticket => ({
   created_at: new Date(Date.now() - 3600_000).toISOString(),
   first_answered_at: null,
   solved_at: null,
+  sla: {
+    first_reply: { target_seconds: 14400, due_at: "2026-06-10T13:00:00Z", stopped_at: null, seconds_left: 7200, state: "on_track" },
+    solve: { target_seconds: 86400, due_at: "2026-06-11T09:00:00Z", stopped_at: null, seconds_left: -600, state: "breached" },
+    breached: true,
+    due_soon: false,
+  },
   ...over,
 });
 
@@ -64,6 +70,22 @@ it("lists tickets with their details", async () => {
   expect(within(row).getByText("High")).toBeInTheDocument();
   expect(screen.getByText("2 tickets")).toBeInTheDocument();
   expect(within(screen.getByText("Subject 1002").closest("tr")!).getByText("Unassigned")).toBeInTheDocument();
+});
+
+it("shows the time left on each target and marks breaches", async () => {
+  renderPage();
+  const row = (await screen.findByText("Subject 1001")).closest("tr")!;
+  expect(within(row).getByText("2 h left")).toHaveClass("sla-on-track");
+  expect(within(row).getByText("Overdue by 10 min")).toHaveClass("sla-breached");
+  expect(within(row).getByText(/Solve: breached/)).toBeInTheDocument();
+});
+
+it("filters to breached tickets", async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByText("Subject 1002");
+  await user.selectOptions(screen.getByLabelText("SLA"), "Breached");
+  await waitFor(() => expect(calls.at(-1)).toContain("sla=breached"));
 });
 
 it("sends filters and search to the API", async () => {

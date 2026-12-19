@@ -2,7 +2,7 @@
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import Annotated, Literal
+from typing import Annotated, Callable, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
@@ -22,6 +22,7 @@ from .db import (
     tickets,
 )
 from .seed import seed_if_empty, utcnow
+from .sla import compute_sla, sla_condition
 
 SORT_COLUMNS = {
     "id": tickets.c.id,
@@ -68,7 +69,7 @@ class NewTicket(BaseModel):
         return v
 
 
-def create_app(engine: Engine | None = None) -> FastAPI:
+def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utcnow) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         eng = engine or make_engine()
@@ -142,6 +143,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             "created_at": iso(r["created_at"]),
             "first_answered_at": iso(r["first_answered_at"]),
             "solved_at": iso(r["solved_at"]),
+            "sla": compute_sla(r["priority"], r["created_at"], r["first_answered_at"], r["solved_at"], clock()),
         }
 
     @app.get("/api/tickets")
@@ -152,6 +154,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         priority: Annotated[list[str], Query()] = [],
         organization_id: Annotated[list[int], Query()] = [],
         assignee: Annotated[list[str], Query(description="Agent ids, or 'unassigned'")] = [],
+        sla: Annotated[Literal["breached", "due_soon"] | None, Query(description="Only tickets past or close to a target")] = None,
         sort: str = "created_at",
         dir: Literal["asc", "desc"] = "desc",
         page: Annotated[int, Query(ge=1)] = 1,
@@ -184,6 +187,9 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 parts.append(tickets.c.assignee_id.is_(None))
             if parts:
                 conds.append(or_(*parts))
+
+        if sla:
+            conds.append(sla_condition(sla, clock()))
 
         if sort == "priority":
             col = _rank(tickets.c.priority, PRIORITIES)

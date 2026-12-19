@@ -19,6 +19,7 @@ What it does so far:
 - A sidebar with Tickets, Knowledge base and Dashboard. The last two are placeholders.
 - The ticket list is the landing page. It shows about 150 sample tickets, 25 to a page, with a search box over subject, customer, organization and ticket number, filters for status, priority, organization and assignee, and columns you can sort. The filters are kept in the address, so a refresh keeps them.
 - New ticket adds a ticket on behalf of a customer. It is saved to the database and is still there after a refresh or a restart.
+- SLA targets: each priority has a first-reply and a solve target (Urgent 1 h and 4 h, High 4 h and 1 day, Normal 8 h and 3 days, Low 1 day and 1 week), counted in calendar hours from creation with no pauses. The list shows the time left on each, marks a target as close when a quarter of it is left, and flags a ticket as breached when a target is past or was missed. Filter the list to breached or close-to-target tickets with the SLA filter.
 - Clicking a ticket opens a placeholder page for now.
 
 Other commands:

@@ -196,6 +196,4 @@ Not included in this version, by design: sign-in or permissions, email or phone 
 - [`.claude/skills/brand/SKILL.md`](.claude/skills/brand/SKILL.md): Ordo's fonts, colors and tone
 - [`CLAUDE.md`](CLAUDE.md): working rules for coding agents in this repository
 
-## Credits
 
-Ordo Support grew out of the [Accountable](https://github.com/ed-donner/accountable) course project.

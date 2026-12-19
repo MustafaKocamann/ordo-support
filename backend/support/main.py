@@ -129,7 +129,7 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
         app.state.engine = eng
         yield
 
-    app = FastAPI(title="Accountable Support", lifespan=lifespan)
+    app = FastAPI(title="Ordo Support", lifespan=lifespan)
     if engine is not None:
         app.state.engine = engine
 

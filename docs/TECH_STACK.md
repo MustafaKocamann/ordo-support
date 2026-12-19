@@ -1,6 +1,6 @@
 # Tech stack
 
-This project uses the same technical stack as Accountable:
+This project uses the same technical stack as Ordo:
 
 1. Node.js 26, the current LTS (24 or later works) / TypeScript for the frontend, using React and Vite, in `frontend/`
 2. Python 3.12 for the backend using uv, with FastAPI, in `backend/`, with `pyproject.toml` and `uv.lock` at the repo root
@@ -20,7 +20,7 @@ On every push to any branch, GitHub Actions runs `npm run check:quick` from `.gi
 
 ## Ports
 
-Support runs alongside Accountable and Accountable Status on the same computer, so it has ports of its own:
+Support runs alongside Ordo and Ordo Status on the same computer, so it has ports of its own:
 
 - Frontend: 5180
 - Backend: 8780

@@ -1,10 +1,10 @@
 """Static text for the sample data: customers, team, ticket topics and articles."""
 
 AGENTS = [
-    ("Jordan Ellis", "jordan.ellis@accountable-support.example"),
-    ("Sofia Marin", "sofia.marin@accountable-support.example"),
-    ("Kwame Boateng", "kwame.boateng@accountable-support.example"),
-    ("Hannah Reilly", "hannah.reilly@accountable-support.example"),
+    ("Jordan Ellis", "jordan.ellis@ordo-support.example"),
+    ("Sofia Marin", "sofia.marin@ordo-support.example"),
+    ("Kwame Boateng", "kwame.boateng@ordo-support.example"),
+    ("Hannah Reilly", "hannah.reilly@ordo-support.example"),
 ]
 
 # organization, industry, main contact, job title, second contact, job title

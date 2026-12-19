@@ -22,6 +22,7 @@ from .db import (
     ticket_events,
     tickets,
 )
+from .dashboard import build_dashboard
 from .seed import seed_if_empty, utcnow
 from .sla import compute_sla, sla_condition
 
@@ -289,6 +290,11 @@ def create_app(engine: Engine | None = None, clock: Callable[[], datetime] = utc
                     actor="Support team", created_at=now))
             row = conn.execute(base.where(tickets.c.id == tid)).mappings().one()
         return row_out(row)
+
+    @app.get("/api/dashboard")
+    def dashboard(db: Db):
+        with db.connect() as conn:
+            return build_dashboard(conn, utcnow())
 
     def load_ticket(conn, ticket_id: int) -> dict:
         row = conn.execute(base.where(tickets.c.id == ticket_id)).mappings().first()

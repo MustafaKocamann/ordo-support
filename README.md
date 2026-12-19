@@ -20,6 +20,7 @@ What it does so far:
 - The ticket list is the landing page. It shows about 150 sample tickets, 25 to a page, with a search box over subject, customer, organization and ticket number, filters for status, priority, organization and assignee, and columns you can sort. The filters are kept in the address, so a refresh keeps them.
 - New ticket adds a ticket on behalf of a customer. It is saved to the database and is still there after a refresh or a restart.
 - Clicking a ticket opens a placeholder page for now.
+- Customer satisfaction: a solved ticket has a satisfaction page at `/satisfaction/<ticket number>` where the customer rates the answer from 1 to 5 and can leave a comment. It has no team navigation and takes one rating per ticket. The ticket page shows the link (or the rating and comment once given), and the ticket list has a sortable Rating column. No email is sent, so open the link from the ticket to try it.
 
 Other commands:
 

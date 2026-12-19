@@ -19,7 +19,7 @@ What it does so far:
 - A sidebar with Tickets, Knowledge base and Dashboard. The last two are placeholders.
 - The ticket list is the landing page. It shows about 150 sample tickets, 25 to a page, with a search box over subject, customer, organization and ticket number, filters for status, priority, organization and assignee, and columns you can sort. The filters are kept in the address, so a refresh keeps them.
 - New ticket adds a ticket on behalf of a customer. It is saved to the database and is still there after a refresh or a restart.
-- Clicking a ticket opens a placeholder page for now.
+- Clicking a ticket opens its page: the conversation oldest first (customer messages, replies, internal notes shown in yellow, and an entry for every status, priority or assignee change). From there you can reply, add an internal note, record the customer's answer, and change status, priority or assignee. The first reply sets the first answered time; a note does not. Replies and notes are written as the ticket's assignee.
 
 Other commands:
 

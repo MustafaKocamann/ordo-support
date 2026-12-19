@@ -22,7 +22,7 @@ beforeEach(() => {
     id: 1001, subject: "Wi-Fi keeps dropping", priority: "High", status: "Open",
     customer: { id: 7, name: "Priya Nair" }, organization: { id: 4, name: "Northlight Dental" },
     assignee: { id: 1, name: "Jordan Ellis" },
-    created_at: "2026-12-01T09:00:00Z", first_answered_at: null, solved_at: null,
+    created_at: "2026-12-01T09:00:00Z", first_answered_at: null, solved_at: null, rating: null,
     timeline: [
       { type: "message", id: 1, kind: "customer", author: "Priya Nair", body: "The Wi-Fi drops.", created_at: "2026-12-01T09:00:00Z" },
       { type: "message", id: 2, kind: "note", author: "Jordan Ellis", body: "Check the router.", created_at: "2026-12-01T09:10:00Z" },

@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { addMessage, changeTicket, getMeta, getTicket } from "../api";
 import { PriorityBadge, StatusBadge } from "../components/Badge";
+import { SatisfactionPanel } from "../components/SatisfactionPanel";
 import { Timeline } from "../components/Timeline";
 import { formatDateTime } from "../format";
 import type { MessageKind, Meta, TicketChanges, TicketDetail } from "../types";
@@ -133,6 +134,7 @@ export function TicketDetailPage() {
               <dt>Solved</dt><dd>{ticket.solved_at ? formatDateTime(ticket.solved_at) : "Not yet"}</dd>
             </dl>
           </section>
+          <SatisfactionPanel ticketId={ticket.id} />
         </aside>
       </div>
     </div>

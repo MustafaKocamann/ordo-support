@@ -24,6 +24,7 @@ const ticket = (id: number, over: Partial<Ticket> = {}): Ticket => ({
   created_at: new Date(Date.now() - 3600_000).toISOString(),
   first_answered_at: null,
   solved_at: null,
+  rating: null,
   ...over,
 });
 

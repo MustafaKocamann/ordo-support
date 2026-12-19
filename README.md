@@ -21,6 +21,7 @@ What it does so far:
 - New ticket adds a ticket on behalf of a customer. It is saved to the database and is still there after a refresh or a restart.
 - The dashboard shows five summary tiles and five charts for the last 13 weeks: ticket volume by week and satisfaction over time (line charts), and median first reply, median time to solve and SLA breaches by priority (bar charts). The numbers are computed from the tickets in the database by `GET /api/dashboard`.
 - Clicking a ticket opens a placeholder page for now.
+- Customer satisfaction: a solved ticket has a satisfaction page at `/satisfaction/<ticket number>` where the customer rates the answer from 1 to 5 and can leave a comment. It has no team navigation and takes one rating per ticket. The ticket page shows the link (or the rating and comment once given), and the ticket list has a sortable Rating column. No email is sent, so open the link from the ticket to try it.
 
 Other commands:
 

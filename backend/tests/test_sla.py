@@ -112,3 +112,15 @@ def test_new_ticket_starts_on_track(client):
     assert t["sla"]["first_reply"]["state"] in ("on_track", "due_soon")
     assert t["sla"]["first_reply"]["target_seconds"] == 3600 and t["sla"]["solve"]["target_seconds"] == 4 * 3600
     assert not t["sla"]["breached"]
+
+
+def test_ticket_detail_has_sla_and_reply_stops_first_reply_clock(client):
+    t = client.post("/api/tickets", json={"subject": "Printer jam", "contact_id": client.get("/api/meta").json()["contacts"][0]["id"],
+                                          "priority": "Urgent", "assignee_id": 1, "message": "Stuck."}).json()
+    d = client.get(f"/api/tickets/{t['id']}").json()
+    assert d["sla"]["first_reply"]["stopped_at"] is None
+    d = client.post(f"/api/tickets/{t['id']}/messages", json={"kind": "reply", "body": "On it."}).json()
+    assert d["sla"]["first_reply"]["stopped_at"] is not None and d["sla"]["first_reply"]["state"] == "met"
+    assert d["sla"]["solve"]["state"] != "met"
+    d = client.patch(f"/api/tickets/{t['id']}", json={"priority": "Low"}).json()
+    assert d["sla"]["solve"]["target_seconds"] == 7 * 86400  # follows the new priority
